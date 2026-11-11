@@ -308,7 +308,7 @@ Os dados e as funções são os mesmos em qualquer tela. No celular, tocar na im
 - **Acompanhar pedido:** informe o número e o e-mail usado no pedido.
 - **E-mails automáticos** a cada pedido e a cada mudança de situação. São somente para consulta e não podem ser respondidos (veja "E-mails").
 - **Aviso de privacidade (LGPD)** na página. Explica quais dados são coletados, para quê, quem tem acesso, por quanto tempo ficam guardados e como falar com o encarregado.
-- **"Não lembrar meus dados neste computador"**: em computador compartilhado, apaga do navegador os dados do solicitante e a lista "Meus pedidos", e não guarda mais nada.
+- **"Não lembrar meus dados neste computador"**: **já vem marcada**. Com ela marcada, nada do solicitante fica guardado no navegador (nem os dados, nem a lista "Meus pedidos"). Quem usa o próprio computador pode **desmarcar**: aí os dados e a lista "Meus pedidos" passam a ser lembrados nos próximos pedidos. Marcar de novo apaga o que estava guardado.
 
 **Gestor (`gestor.html`)**
 - **Até 5 logins** (usuário e senha), que podem usar o sistema **ao mesmo tempo**. Cada um tem um **perfil de acesso** (veja "Perfis de acesso"). As telas se atualizam sozinhas a cada 6 segundos.
@@ -320,6 +320,7 @@ Os dados e as funções são os mesmos em qualquer tela. No celular, tocar na im
     - Ao confirmar o **Atendimento total** ou o **Atendimento parcial**, o pedido passa para **Aguardando retirada**.
     - O botão **Entrega realizada** conclui o pedido como **Entrega total realizada** (todas as unidades atendidas) ou **Entrega parcial realizada** (houve atendimento parcial).
     - Os filtros de status têm só estas cinco opções.
+  - **O que a lista mostra:** por padrão, só os pedidos em **Em Análise / Separação** e **Aguardando retirada**. Os já concluídos (**Entrega total realizada**, **Entrega parcial realizada**) e os **Recusados** aparecem quando você aciona um filtro: escolha o status (a opção **Todos os status** mostra tudo), ou use a busca, o setor ou o período. Um aviso acima da tabela informa quantos pedidos estão ocultos. A exportação para Excel segue o que está na tela.
   - **Abrir um pedido:** clique no **número do pedido**, no **nome do solicitante** ou nos **materiais**. O pedido abre numa janela com os dados do solicitante, os materiais e o andamento.
   - **Status e linha do tempo:** a janela mostra o **status em destaque** e a mesma **linha do tempo horizontal** do solicitante.
   - **Colunas de cada material:** **Estoque inicial · Pedido · Atendido · Estoque final**, em tempo real.
@@ -351,6 +352,7 @@ Os dados e as funções são os mesmos em qualquer tela. No celular, tocar na im
   - **Visível**: desligado, o material some da página de pedidos;
   - **Sob consulta** (interruptor azul): ligado, o material aparece para o solicitante com o balão azul **Sob consulta**, no mesmo formato do balão verde "Disponível". Não pode ser pedido.
 - **Indisponível** (interruptor vermelho): ligado, o material aparece com o balão vermelho **Indisponível**, e o solicitante não consegue fazer nenhuma ação sobre ele. Se já estava no pedido em montagem, sai sozinho, com um aviso.
+- **Estoque zero liga o Indisponível sozinho:** quando a quantidade de um material chega a 0 (por um pedido, uma devolução, um ajuste ou a edição do material), o interruptor **Indisponível** liga automaticamente, e o solicitante passa a ver o balão vermelho. Na planilha, a coluna *Indisponível* mostra **AUTO**. Quando o estoque é reposto, o que foi ligado sozinho **desliga sozinho**. O gestor pode **ligar ou desligar à mão** quando quiser: o que ele desliga fica desligado até o estoque zerar de novo, e o que ele liga (**SIM**) só ele desliga. Cada ligação ou desligamento automático fica no histórico. Na atualização, os materiais que já estavam zerados são marcados uma única vez.
   - **Indisponível**: ligado, o material aparece marcado como INDISPONÍVEL;
   - alterar quantidades (com motivo);
   - cadastrar, editar ou remover materiais;
@@ -508,7 +510,7 @@ O PDF e o Excel servem para leitura. A restauração usa o arquivo **JSON**.
 - **Aviso de privacidade:** fica na página de pedidos, logo abaixo dos dados do solicitante, e também abre pelo link no rodapé.
 - **Contato do encarregado:** preencha `ENCARREGADO_NOME` e `ENCARREGADO_EMAIL` no `config.js` com o contato do Encarregado pelo Tratamento de Dados Pessoais (DPO) do IEMA. Enquanto estiverem vazios, o aviso orienta a procurar o canal do encarregado no site oficial do IEMA.
 - **Prazo de guarda:** `PRAZO_GUARDA` define o texto sobre por quanto tempo os dados ficam guardados. O padrão remete à Tabela de Temporalidade de Documentos.
-- **Dados no navegador:** o solicitante pode marcar "Não lembrar meus dados neste computador".
+- **Dados no navegador:** a caixa "Não lembrar meus dados neste computador" **vem marcada** na página do solicitante e no login do gestor. O solicitante ou o gestor pode desmarcá-la no seu próprio computador. No login do gestor, desmarcada, o usuário (nunca a senha) fica salvo e o acesso continua aberto ao fechar o navegador; marcada, nada fica guardado e o acesso vale só enquanto a aba estiver aberta.
 - **Revisão:** valide o texto do aviso com o encarregado ou a assessoria jurídica do IEMA.
 - **Proteção contra fórmulas:** textos digitados nos formulários (nome, observação etc.) são sempre gravados na planilha como texto e nunca viram fórmulas.
 

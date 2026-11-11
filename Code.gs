@@ -201,6 +201,8 @@ function registrar(rows) { anexar('historico', rows.map(r => (r.length >= 11 ? r
 
 /* ---------- Catálogo ---------- */
 function simNao(v) { return v === true || String(v).toUpperCase() === 'SIM'; }
+/* Coluna "Indisponível" do catálogo: SIM (ligado pelo gestor), AUTO (ligado sozinho porque o estoque zerou) ou NÃO. */
+function indOn(v) { const t = String(v).toUpperCase(); return v === true || t === 'SIM' || t === 'AUTO'; }
 /* ======================= Estoque mínimo por material ======================= */
 /* Sugestão inicial, analisando a descrição e a unidade de cada material:
    - consumo diário (copa, higiene, escritório) → mínimo maior; equipamentos e bens duráveis → mínimo 1;
@@ -271,36 +273,50 @@ function lerCatalogo() {
   const itens = linhas(sh).map((r, i) => ({
     linha: i + 2, id: String(r[COL.id]), codigo: String(r[COL.codigo]), descricao: String(r[COL.descricao]), unidade: String(r[COL.unidade]),
     natureza: String(r[COL.natureza]), naturezaNome: String(r[COL.naturezaNome]), conta: String(r[COL.conta] || ''),
-    qtd: Number(r[COL.qtd]) || 0, limite: Number(r[COL.limite]) || 0, indisponivel: simNao(r[COL.indisponivel]),
+    qtd: Number(r[COL.qtd]) || 0, limite: Number(r[COL.limite]) || 0, indisponivel: indOn(r[COL.indisponivel]), indisponivelAuto: String(r[COL.indisponivel]).toUpperCase() === 'AUTO',
     imagem: String(r[COL.imagem] || ''), busca: String(r[COL.busca] || ''), qtdRelatorio: Number(r[COL.qtdRelatorio]) || 0,
     ativo: r[COL.ativo] === '' || r[COL.ativo] === undefined ? true : simNao(r[COL.ativo]), atualizado: iso(r[COL.atualizado]),
     imagemVersao: Number(r[COL.imagemVersao]) || 0, oculto: simNao(r[COL.oculto]), soVisualizar: simNao(r[COL.soVisualizar]),
     minimo: r[COL.minimo] === '' || r[COL.minimo] === undefined || r[COL.minimo] === null ? null : Math.max(0, Math.floor(Number(r[COL.minimo]) || 0))
   })).filter(it => it.id);
-  itens.forEach(it => { if (it.minimo === null) it.minimo = minimoSugerido(it); });
+  itens.forEach(it => { if (it.minimo === null) it.minimo = minimoSugerido(it); it.qtdAntes = it.qtd; });
   const mapa = {}; itens.forEach(it => mapa[it.id] = it);
   return { sh, itens, mapa };
 }
 function linhaItem(it) {
   return [it.id, seguro(it.codigo), seguro(it.descricao), seguro(it.unidade), seguro(it.natureza), seguro(it.naturezaNome), seguro(it.conta || ''), it.qtd, it.limite || 0,
-    it.indisponivel ? 'SIM' : 'NÃO', it.imagem || '', it.busca || '', it.qtdRelatorio || 0, it.ativo === false ? 'NÃO' : 'SIM', new Date(), it.imagemVersao || 0, it.oculto ? 'SIM' : 'NÃO', it.soVisualizar ? 'SIM' : 'NÃO',
+    it.indisponivel ? (it.indisponivelAuto ? 'AUTO' : 'SIM') : 'NÃO', it.imagem || '', it.busca || '', it.qtdRelatorio || 0, it.ativo === false ? 'NÃO' : 'SIM', new Date(), it.imagemVersao || 0, it.oculto ? 'SIM' : 'NÃO', it.soVisualizar ? 'SIM' : 'NÃO',
     it.minimo == null ? minimoSugerido(it) : it.minimo];
 }
+/* Estoque zerado liga sozinho o "Indisponível"; ao repor o estoque, desliga se foi ligado sozinho.
+   O gestor pode ligar ou desligar à mão quando quiser (isso vale até o estoque zerar de novo). */
+function aplicarIndisponivelAuto(it) {
+  const antes = it.qtdAntes === undefined ? null : it.qtdAntes;
+  if (it.qtd <= 0 && (antes === null || antes > 0) && !it.indisponivel) {
+    it.indisponivel = true; it.indisponivelAuto = true;
+    registrar([[new Date(), 'Material indisponível (estoque zerado)', '', it.id, it.codigo, it.descricao, '', '', '', 'Ligado automaticamente. O gestor pode desligar em Catálogo de estoque.']]);
+  } else if (it.qtd > 0 && antes !== null && antes <= 0 && it.indisponivel && it.indisponivelAuto) {
+    it.indisponivel = false; it.indisponivelAuto = false;
+    registrar([[new Date(), 'Material disponível (estoque reposto)', '', it.id, it.codigo, it.descricao, '', '', '', 'Desligado automaticamente porque o estoque foi reposto.']]);
+  }
+  it.qtdAntes = it.qtd;
+}
 function gravarItem(sh, it) {
+  aplicarIndisponivelAuto(it);
   if (it.linha) sh.getRange(it.linha, 1, 1, NCOL).setValues([linhaItem(it)]);
   else { sh.getRange(sh.getLastRow() + 1, 1, 1, NCOL).setValues([linhaItem(it)]); it.linha = sh.getLastRow(); }
 }
 function publico(it) {
   return { id: it.id, codigo: it.codigo, descricao: it.descricao, unidade: it.unidade, natureza: it.natureza, naturezaNome: it.naturezaNome, conta: it.conta,
-    qtd: it.qtd, limite: it.limite, indisponivel: it.indisponivel, oculto: it.oculto, soVisualizar: !!it.soVisualizar, imagem: it.imagem, imagemVersao: it.imagemVersao, busca: it.busca, qtdRelatorio: it.qtdRelatorio, minimo: it.minimo };
+    qtd: it.qtd, limite: it.limite, indisponivel: it.indisponivel, indisponivelAuto: !!it.indisponivelAuto, oculto: it.oculto, soVisualizar: !!it.soVisualizar, imagem: it.imagem, imagemVersao: it.imagemVersao, busca: it.busca, qtdRelatorio: it.qtdRelatorio, minimo: it.minimo };
 }
 
 /* Carrega sozinho o catálogo inicial e os materiais acrescentados (Catálogo GOV ES), sem depender do gestor. */
 function garantirCatalogo() {
   const vazio = aba('catalogo').getLastRow() < 2;
-  if (!vazio && props().getProperty('CAT_ADICIONAL_V1') && props().getProperty('IMG_V6') && props().getProperty('HIST_ZERADO_V5') && props().getProperty('NOMES_MAIUSCULOS_V17') && props().getProperty('MINIMO_V20') && props().getProperty('STATUS_V24')) return;
+  if (!vazio && props().getProperty('CAT_ADICIONAL_V1') && props().getProperty('IMG_V6') && props().getProperty('HIST_ZERADO_V5') && props().getProperty('NOMES_MAIUSCULOS_V17') && props().getProperty('MINIMO_V20') && props().getProperty('STATUS_V24') && props().getProperty('IND_AUTO_V34')) return;
   const lock = bloquear();
-  try { carregarCatalogoInicial(); aplicarCatalogoAdicional(); limparImagensV5(); zerarHistoricoUmaVez(); nomesPedidosMaiusculos(); minimosIniciais(); statusNovoFluxo(); } finally { lock.releaseLock(); }
+  try { carregarCatalogoInicial(); aplicarCatalogoAdicional(); limparImagensV5(); zerarHistoricoUmaVez(); nomesPedidosMaiusculos(); minimosIniciais(); statusNovoFluxo(); indisponivelAutoInicial(); } finally { lock.releaseLock(); }
 }
 /* Versão 6: só os materiais do Catálogo GOV ES têm foto. As imagens aproximadas colocadas na versão 5
    nos demais materiais são retiradas (os quadrinhos ficam em branco para o gestor inserir a imagem).
@@ -361,6 +377,17 @@ function statusAtual(st, itens) {
     case 'Entrega realizada': return entregaCompleta(itens) ? ENTREGA_TOTAL : ENTREGA_PARCIAL;
     default: return String(st);
   }
+}
+/* Uma única vez: materiais com estoque zero passam a ficar "Indisponível" automaticamente (o gestor pode desligar depois). */
+function indisponivelAutoInicial() {
+  if (props().getProperty('IND_AUTO_V34')) return;
+  const cat = lerCatalogo(), n = cat.sh.getLastRow() - 1;
+  if (n > 0) {
+    const col = cat.sh.getRange(2, COL.indisponivel + 1, n, 1).getValues();
+    cat.itens.forEach(it => { if (it.ativo && it.qtd <= 0 && !it.indisponivel && col[it.linha - 2]) col[it.linha - 2][0] = 'AUTO'; });
+    cat.sh.getRange(2, COL.indisponivel + 1, n, 1).setValues(col);
+  }
+  props().setProperty('IND_AUTO_V34', '1');
 }
 /* Uma única vez: grava na planilha os nomes novos dos status e do andamento. */
 function statusNovoFluxo() {
@@ -609,7 +636,7 @@ function acaoVersao() { return { versao: versaoAtual() }; }
    (O controle de estoque fica só na área do gestor.) */
 function paraSolicitante(i) {
   return { id: i.id, codigo: i.codigo, descricao: i.descricao, unidade: i.unidade, natureza: i.natureza, naturezaNome: i.naturezaNome,
-    limite: i.limite || 0, indisponivel: !!i.indisponivel || !(i.qtd > 0), soVisualizar: !!i.soVisualizar,
+    limite: i.limite || 0, indisponivel: !!i.indisponivel, soVisualizar: !!i.soVisualizar,
     imagem: i.imagem || '', imagemVersao: i.imagemVersao || 0, busca: i.busca || '' };
 }
 function acaoCatalogo() {
@@ -974,6 +1001,7 @@ function acaoSalvarItem(req) {
       Object.keys(campos).forEach(k => { if (String(it[k]) !== String(campos[k])) { mudancas.push(rot[k] + ': "' + fmtv(k, it[k]) + '" → "' + fmtv(k, campos[k]) + '"'); it[k] = campos[k]; } });
       if (imagemMudou) mudancas.push('imagem alterada');
     }
+    if (!it.indisponivel) it.indisponivelAuto = false;
     const antes = novo ? 0 : it.qtd;
     if (antes !== qtd) exigirPermissao('estoque_ajustar');
     it.qtd = qtd;
@@ -1013,7 +1041,7 @@ function alternar(req, campo, tipoSim, tipoNao) {
   try {
     const cat = lerCatalogo(); it = cat.mapa[req.id];
     if (!it) throw amigavel('Material não encontrado.');
-    it[campo] = !!req.valor; gravarItem(cat.sh, it);
+    it[campo] = !!req.valor; if (campo === 'indisponivel') it.indisponivelAuto = false; gravarItem(cat.sh, it);   // ligar/desligar à mão tira a marca de automático
     registrar([[new Date(), it[campo] ? tipoSim : tipoNao, '', it.id, it.codigo, it.descricao, '', '', '', String(req.motivo || '').slice(0, 300)]]);
     novaVersao();
   } finally { lock.releaseLock(); }
