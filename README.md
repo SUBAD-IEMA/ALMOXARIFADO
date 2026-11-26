@@ -3,6 +3,43 @@
 > **Endereço do site:** `https://SEU-USUARIO.github.io/NOME-DO-REPOSITORIO/`
 > Esta página é o código. O site fica no endereço acima, depois de ativar o GitHub Pages (Parte 1).
 
+## Versão 40 – novo visual, códigos AV do Catálogo GOV ES e novos relatórios
+
+### Códigos do Catálogo GOV ES (AV), em verde
+- Os **118 materiais com código interno CAT** (CAT-001 a CAT-118) passam a usar o código do Catálogo GOV ES: **AV-** + o "Cód. Item" do catálogo (ex.: CAT-070 → **AV-100012451**). **Os demais códigos não mudam** (ex.: 48288-1, ALM-008).
+- Os códigos AV aparecem **em verde** em todas as telas (catálogo, página de pedidos, janela do pedido, relatórios, histórico) e nos documentos (PDF e Excel).
+- O código antigo fica guardado na nova coluna **Código anterior** (coluna T da aba *Catálogo* da planilha) e aparece em cinza, logo abaixo do código AV. A busca encontra o material pelos dois códigos, inclusive o filtro "Material" dos relatórios e o link do Looker Studio.
+- O item **AV-050868 – CLIPS NIQUELADO GO OFFICE N°8/0 CX 25UN**, do catálogo, que não estava na lista de 26/11/2026, é cadastrado sozinho, **sem estoque** e indisponível, com a foto do catálogo. Basta lançar a quantidade quando houver entrada.
+- A troca é feita **uma única vez**, no primeiro acesso depois da atualização, e cada mudança fica no histórico ("Código padronizado (Catálogo GOV ES)"). Pedidos antigos guardam o código com que foram feitos; nas telas e nos documentos aparece o código atual.
+- Backups antigos importados depois da atualização recebem o código AV automaticamente.
+- Arquivo de apoio (não precisa ir para o GitHub): **`Lista_de_materiais_atualizada_2026-11-26.xlsx`** – a lista de 26/11/2026 com os códigos AV em verde, a coluna Código anterior, o clipe incluído e a aba "Alterações (Catálogo GOV ES)".
+
+### Novo visual
+- **Área do gestor** com barra lateral (no celular e no tablet vira uma barra no topo, com as abas roláveis), o título de cada seção no topo e o indicador **Atualizado às**. Entrada em dois painéis.
+- **Página do solicitante** com as etapas no topo (**Seus dados → Materiais → Enviar**), os grupos de materiais em botões e o painel **Seu pedido**, ao lado da lista: itens escolhidos, quantidades, botão para tirar um item, total de unidades e Enviar pedido.
+- **Página inicial** com as duas áreas e o passo a passo do pedido.
+- Fonte Archivo, cores da identidade (verde-mata, folha, ipê e rio) e **modo escuro automático**, conforme o aparelho.
+
+### Filtros
+- **Visão geral:** períodos rápidos em botões (Hoje, 7, 30 e 90 dias, Este mês, Mês anterior, Este ano, Tudo) e os filtros ativos com **×** para remover. Os indicadores comparam com o **período anterior equivalente** (os mesmos dias do mês anterior, o mesmo período do ano anterior ou a mesma quantidade de dias antes).
+- **Pedidos:** botões de status com a quantidade de pedidos em cada um; períodos "Este mês" e "Mês anterior"; a busca aceita o código atual ou o anterior.
+- **Catálogo:** botões de filtro com contagem (Estoque mínimo, Indisponíveis, Ocultos, Sob consulta, Sem imagem, **Código AV**, Não salvos).
+- **Histórico:** filtro de período e contagem de registros.
+- **Relatórios:** período "Mês anterior" e filtros ativos com **×**.
+
+### Gráficos
+- **Visão geral:** pedidos ao longo do tempo em linha, status em rosca com percentual, setores e materiais com **solicitado × atendido**.
+- **Dashboard:** novo gráfico **Situação do estoque** (disponível, no estoque mínimo, sem estoque, indisponível, sob consulta e oculto), também disponível no link do Looker Studio.
+
+### Relatórios novos
+- **Tempo de atendimento:** cada pedido entregue, com o tempo até a separação, aguardando retirada e total; média, mediana, o mais rápido e o mais demorado; gráfico com a média por setor.
+- **Reposição de estoque:** materiais sem estoque ou no estoque mínimo, com o consumo do período e a **sugestão de reposição** = o maior valor entre o dobro do estoque mínimo e o consumo do período, menos o disponível.
+
+### Documentos (PDF e Excel)
+- **PDF:** quadro "Filtros aplicados", faixa com o título nas páginas seguintes, rodapé com o órgão, a data e **Página X de Y**, status e situações coloridos, códigos AV em verde e a observação do relatório.
+- **Excel:** cabeçalho e rodapé de impressão (com Página X de Y), linhas zebradas, códigos AV em verde, nova aba **Sobre o relatório** (o que mostra, filtros, números principais e como ler) e a coluna **Código anterior** no catálogo exportado.
+- O PDF e a planilha do pedido mostram o código atual de cada material.
+
 ## Relatório "Posição do estoque": materiais na zona de estoque mínimo
 
 Em **Relatórios › Relatórios em tabela › Posição do estoque**, os materiais cuja quantidade disponível está **igual ou abaixo do estoque mínimo** aparecem destacados, com a mesma **bolinha amarela** do catálogo. Vale para a tela, o **PDF**, a **impressão** e o **Excel**:
@@ -15,7 +52,7 @@ Em **Relatórios › Relatórios em tabela › Posição do estoque**, os materi
 
 ## Relatórios em tabela: carregam ao escolher
 
-Em **Relatórios › Relatórios em tabela**, o relatório e o gráfico carregam assim que você escolhe um dos 7 quadros, ao mudar um filtro ou ao marcar "Incluir gráfico" ou "Incluir imagens". Não há botão "Gerar relatório". Os botões **Baixar Excel**, **Baixar PDF** e **Imprimir** ficam habilitados sozinhos.
+Em **Relatórios › Relatórios em tabela**, o relatório e o gráfico carregam assim que você escolhe um dos 9 quadros, ao mudar um filtro ou ao marcar "Incluir gráfico" ou "Incluir imagens". Não há botão "Gerar relatório". Os botões **Baixar Excel**, **Baixar PDF** e **Imprimir** ficam habilitados sozinhos.
 
 Cada relatório mostra:
 - **Cabeçalho** com o título, os filtros e o número de linhas.
@@ -96,14 +133,16 @@ A aba **Relatórios** tem dois modos, com os mesmos filtros.
 - material, digitando o código ou o nome;
 - botão **Limpar filtros**.
 
-**Relatórios em tabela:** os 7 relatórios de antes. Com **Incluir gráfico** marcado, cada relatório mostra um gráfico próprio, que vai junto para o PDF (na primeira página) e para o Excel (aba "Gráfico"):
+**Relatórios em tabela:** 9 relatórios (os 7 de antes, mais **Tempo de atendimento** e **Reposição de estoque**). Com **Incluir gráfico** marcado, cada relatório mostra um gráfico próprio, que vai junto para o PDF (na primeira página) e para o Excel (aba "Gráfico"):
 
 | Relatório | Gráfico |
 |---|---|
 | Resumo | Situação dos pedidos |
 | Por material e consumo | 15 materiais mais pedidos |
 | Setores | Solicitado e atendido por setor |
+| Tempo de atendimento | Tempo médio por setor (até a separação e aguardando retirada) |
 | Estoque | Disponível e reservado por natureza |
+| Reposição de estoque | Os 15 materiais com maior sugestão: disponível agora e o que falta comprar |
 | Histórico e excluídos | Registros por tipo e por responsável |
 
 **Dashboard com gráficos:** somente gráficos, sem tabelas nem quadros de números.
@@ -115,7 +154,7 @@ A aba **Relatórios** tem dois modos, com os mesmos filtros.
   - valores escritos nas barras, eixos com título e grades discretas;
   - nomes longos quebrados em duas linhas.
 - **Gráficos de pizza:** ao passar o mouse, mostram a **quantidade e o percentual**, e a legenda também traz o percentual.
-- **Os 11 gráficos:**
+- **Os 12 gráficos:**
   - evolução por dia ou mês;
   - pedidos por status;
   - **tempo médio de atendimento**;
@@ -124,13 +163,14 @@ A aba **Relatórios** tem dois modos, com os mesmos filtros.
   - consumo por natureza;
   - estoque por natureza (disponível e reservado);
   - materiais com estoque baixo por natureza;
+  - **situação do estoque** (novo);
   - taxa de atendimento por setor;
   - pedidos por dia da semana;
   - pedidos por horário.
 - **Tempo médio de atendimento:** mede o tempo da **solicitação até a entrega realizada**, separado em duas fases:
   - **em análise / separação**: da solicitação ao status "Aguardando retirada";
   - **aguardando retirada**: até a entrega ("Entrega total realizada" ou "Entrega parcial realizada").
-  - O gráfico mostra a **média geral** e a média **por setor**, em horas ou dias, conforme o tamanho, e considera só os pedidos já entregues no período.
+  - O gráfico mostra a **média geral** e a média **por setor**, em minutos, horas ou dias, conforme o tamanho, e considera só os pedidos já entregues no período.
 - **Atualização:** muda na hora ao trocar um filtro e se atualiza sozinho quando chegam pedidos.
 - **Exportação:** **Baixar PDF do dashboard** e **Imprimir dashboard** geram um relatório em paisagem só com os gráficos.
 
@@ -172,14 +212,14 @@ Em **Catálogo e estoque**, a tabela mostra as colunas nesta ordem:
 
 | Coluna | O que é |
 |---|---|
-| **Imagem, Código, Descrição, Unidade** | Identificação do material |
+| **Imagem, Código, Descrição, Unidade** | Identificação do material. Código **AV** em verde = padronizado pelo Catálogo GOV ES, com o código anterior logo abaixo |
 | **Limite por solicitação** | Quantidade máxima por pedido (vazio = sem limite) |
 | **Alerta de estoque mínimo** | Estoque mínimo do material; só muda com a senha do gestor |
 | **Estoque** | Quantidade física no almoxarifado = Disponível + Reservado (calculado) |
 | **Reservado** | Em pedidos em aberto ou separado aguardando retirada |
 | **Disponível** | **Estoque − Reservado**, calculado automaticamente. Pode ser **editado manualmente** se necessário; ao editar, o Estoque se recalcula na hora |
 
-Depois vêm os interruptores (Visível, Sob consulta, Indisponível) e o botão Editar. A planilha **Exportar Excel** do catálogo usa a mesma ordem.
+Depois vêm os interruptores (Visível, Sob consulta, Indisponível) e o botão Editar. A planilha **Exportar Excel** do catálogo usa a mesma ordem, com a coluna **Código anterior** logo depois do Código.
 
 ## Estoque mínimo por material
 
@@ -436,7 +476,13 @@ Quando o aviso amarelo de "Modo demonstração" sumir das páginas, o sistema es
    - Depois disso, abra a área do gestor: o backup mensal se ativa sozinho.
 3. No GitHub, substitua os arquivos pelos 9 desta versão. Mantenha a sua linha `API_URL` no `config.js`.
 
-Os dados da planilha são mantidos. No primeiro acesso depois da atualização:
+Os dados da planilha são mantidos. **Na atualização para a versão 40**, no primeiro acesso:
+- a aba *Catálogo* ganha a coluna **Código anterior** (T);
+- os 118 códigos **CAT** viram **AV** (Catálogo GOV ES), com o código antigo guardado e registro no histórico;
+- o item AV-050868 (clipe 8/0) é cadastrado sem estoque;
+- nada mais muda: estoque, pedidos, histórico, gestores e configurações continuam como estão.
+
+Em atualizações a partir de versões bem antigas, no primeiro acesso também:
 - os 118 materiais novos e as fotos são incluídos sozinhos;
 - **a senha única antiga vira o usuário `gestor`**, com a mesma senha. Entre com ele e cadastre os demais logins.
 - **gestores já cadastrados** (além do principal) recebem o perfil **Gestor operacional**, com as mesmas permissões que tinham antes. O gestor principal pode mudar o perfil de cada um em *Gestores e contato › Editar perfil*.
@@ -582,7 +628,7 @@ No início do `Code.gs`: `MAX_GESTORES` define o número de logins (3), `BACKUP_
 
 | Aba | Conteúdo |
 |---|---|
-| *Catálogo* | Materiais, quantidades, limite, indisponível, oculto, imagem |
+| *Catálogo* | Materiais, quantidades, limite, indisponível, oculto, imagem, estoque mínimo e **Código anterior** (coluna T, preenchida quando o código CAT virou AV) |
 | *Pedidos* | Pedidos e andamento |
 | *Histórico* | Todas as ações, com a coluna **Responsável** |
 | *Imagens enviadas* | Fotos enviadas pelos gestores |

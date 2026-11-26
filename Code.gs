@@ -12,6 +12,9 @@
  * ATUALIZAÇÃO: cole a versão nova por cima e publique em
  *  Implantar > Gerenciar implantações > lápis > Versão: Nova versão. Os dados da planilha são mantidos.
  * Este mesmo arquivo também é usado pelo "modo demonstração" das páginas.
+ *
+ * VERSÃO 40 (novembro/2026): os materiais com código CAT-… passam a usar o código do Catálogo GOV ES,
+ * "AV-" + Cód. Item (ex.: CAT-001 → AV-026868), com a coluna "Código anterior"; nova aparência das páginas e relatórios.
  */
 
 /* ======================= Opções ======================= */
@@ -44,14 +47,14 @@ const SITUACOES = [ST_ANALISE, RETIRADA, ENTREGA_TOTAL, ENTREGA_PARCIAL, 'Recusa
 const ABERTAS = [ST_ANALISE];                             // quantidades reservadas, aguardando o atendimento
 const FINAIS = [ENTREGA_TOTAL, ENTREGA_PARCIAL, 'Recusado'];
 const ABAS = {
-  catalogo: ['Catálogo', ['id', 'Código', 'Descrição', 'Unidade', 'Natureza (código)', 'Natureza (nome)', 'Conta contábil', 'Qtd. disponível', 'Limite por pedido', 'Indisponível', 'Imagem', 'Termo de busca', 'Qtd. no relatório', 'Ativo', 'Atualizado em', 'Versão da imagem', 'Oculto', 'Só visualização', 'Estoque mínimo'], 'A:B'],
+  catalogo: ['Catálogo', ['id', 'Código', 'Descrição', 'Unidade', 'Natureza (código)', 'Natureza (nome)', 'Conta contábil', 'Qtd. disponível', 'Limite por pedido', 'Indisponível', 'Imagem', 'Termo de busca', 'Qtd. no relatório', 'Ativo', 'Atualizado em', 'Versão da imagem', 'Oculto', 'Só visualização', 'Estoque mínimo', 'Código anterior'], 'A:B,T:T'],
   imagens:  ['Imagens enviadas', ['id', 'Imagem (parte 1)', 'Atualizado em', 'Parte 2', 'Parte 3', 'Parte 4', 'Parte 5', 'Parte 6'], 'A:A'],
   pedidos:  ['Pedidos', ['Pedido', 'Data', 'Nome completo', 'Setor', 'Telefone', 'E-mail', 'Observação', 'Itens (dados)', 'Qtd. de itens', 'Unidades solicitadas', 'Unidades atendidas', 'Situação', 'Atualizado em', 'Resposta do gestor', 'Andamento (dados)', 'Rascunho do atendimento (dados)', 'Conversa (dados)'], 'A:A,E:E'],
   historico:['Histórico', ['Data', 'Tipo', 'Pedido', 'id', 'Código', 'Descrição', 'Antes', 'Depois', 'Variação', 'Detalhes', 'Responsável'], 'C:E'],
   config:   ['Configuração', ['Chave', 'Valor'], 'A:B']
 };
-const NCOL = 19;
-const COL = { id: 0, codigo: 1, descricao: 2, unidade: 3, natureza: 4, naturezaNome: 5, conta: 6, qtd: 7, limite: 8, indisponivel: 9, imagem: 10, busca: 11, qtdRelatorio: 12, ativo: 13, atualizado: 14, imagemVersao: 15, oculto: 16, soVisualizar: 17, minimo: 18 };
+const NCOL = 20;
+const COL = { id: 0, codigo: 1, descricao: 2, unidade: 3, natureza: 4, naturezaNome: 5, conta: 6, qtd: 7, limite: 8, indisponivel: 9, imagem: 10, busca: 11, qtdRelatorio: 12, ativo: 13, atualizado: 14, imagemVersao: 15, oculto: 16, soVisualizar: 17, minimo: 18, codigoAnterior: 19 };
 
 /* ======================= Perfis de acesso dos gestores ======================= */
 /* Todo gestor sempre pode VISUALIZAR o painel, os pedidos, o catálogo e o estoque em tempo real.
@@ -277,7 +280,8 @@ function lerCatalogo() {
     imagem: String(r[COL.imagem] || ''), busca: String(r[COL.busca] || ''), qtdRelatorio: Number(r[COL.qtdRelatorio]) || 0,
     ativo: r[COL.ativo] === '' || r[COL.ativo] === undefined ? true : simNao(r[COL.ativo]), atualizado: iso(r[COL.atualizado]),
     imagemVersao: Number(r[COL.imagemVersao]) || 0, oculto: simNao(r[COL.oculto]), soVisualizar: simNao(r[COL.soVisualizar]),
-    minimo: r[COL.minimo] === '' || r[COL.minimo] === undefined || r[COL.minimo] === null ? null : Math.max(0, Math.floor(Number(r[COL.minimo]) || 0))
+    minimo: r[COL.minimo] === '' || r[COL.minimo] === undefined || r[COL.minimo] === null ? null : Math.max(0, Math.floor(Number(r[COL.minimo]) || 0)),
+    codigoAnterior: String(r[COL.codigoAnterior] == null ? '' : r[COL.codigoAnterior])
   })).filter(it => it.id);
   itens.forEach(it => { if (it.minimo === null) it.minimo = minimoSugerido(it); it.qtdAntes = it.qtd; });
   const mapa = {}; itens.forEach(it => mapa[it.id] = it);
@@ -286,7 +290,7 @@ function lerCatalogo() {
 function linhaItem(it) {
   return [it.id, seguro(it.codigo), seguro(it.descricao), seguro(it.unidade), seguro(it.natureza), seguro(it.naturezaNome), seguro(it.conta || ''), it.qtd, it.limite || 0,
     it.indisponivel ? (it.indisponivelAuto ? 'AUTO' : 'SIM') : 'NÃO', it.imagem || '', it.busca || '', it.qtdRelatorio || 0, it.ativo === false ? 'NÃO' : 'SIM', new Date(), it.imagemVersao || 0, it.oculto ? 'SIM' : 'NÃO', it.soVisualizar ? 'SIM' : 'NÃO',
-    it.minimo == null ? minimoSugerido(it) : it.minimo];
+    it.minimo == null ? minimoSugerido(it) : it.minimo, seguro(it.codigoAnterior || '')];
 }
 /* Estoque zerado liga sozinho o "Indisponível"; ao repor o estoque, desliga se foi ligado sozinho.
    O gestor pode ligar ou desligar à mão quando quiser (isso vale até o estoque zerar de novo). */
@@ -308,15 +312,15 @@ function gravarItem(sh, it) {
 }
 function publico(it) {
   return { id: it.id, codigo: it.codigo, descricao: it.descricao, unidade: it.unidade, natureza: it.natureza, naturezaNome: it.naturezaNome, conta: it.conta,
-    qtd: it.qtd, limite: it.limite, indisponivel: it.indisponivel, indisponivelAuto: !!it.indisponivelAuto, oculto: it.oculto, soVisualizar: !!it.soVisualizar, imagem: it.imagem, imagemVersao: it.imagemVersao, busca: it.busca, qtdRelatorio: it.qtdRelatorio, minimo: it.minimo };
+    qtd: it.qtd, limite: it.limite, indisponivel: it.indisponivel, indisponivelAuto: !!it.indisponivelAuto, oculto: it.oculto, soVisualizar: !!it.soVisualizar, imagem: it.imagem, imagemVersao: it.imagemVersao, busca: it.busca, qtdRelatorio: it.qtdRelatorio, minimo: it.minimo, codigoAnterior: it.codigoAnterior || '' };
 }
 
 /* Carrega sozinho o catálogo inicial e os materiais acrescentados (Catálogo GOV ES), sem depender do gestor. */
 function garantirCatalogo() {
   const vazio = aba('catalogo').getLastRow() < 2;
-  if (!vazio && props().getProperty('CAT_ADICIONAL_V1') && props().getProperty('IMG_V6') && props().getProperty('HIST_ZERADO_V5') && props().getProperty('NOMES_MAIUSCULOS_V17') && props().getProperty('MINIMO_V20') && props().getProperty('STATUS_V24') && props().getProperty('IND_AUTO_V34')) return;
+  if (!vazio && props().getProperty('CAT_ADICIONAL_V1') && props().getProperty('IMG_V6') && props().getProperty('HIST_ZERADO_V5') && props().getProperty('NOMES_MAIUSCULOS_V17') && props().getProperty('MINIMO_V20') && props().getProperty('STATUS_V24') && props().getProperty('IND_AUTO_V34') && props().getProperty('CODIGOS_AV_V40')) return;
   const lock = bloquear();
-  try { carregarCatalogoInicial(); aplicarCatalogoAdicional(); limparImagensV5(); zerarHistoricoUmaVez(); nomesPedidosMaiusculos(); minimosIniciais(); statusNovoFluxo(); indisponivelAutoInicial(); } finally { lock.releaseLock(); }
+  try { carregarCatalogoInicial(); aplicarCatalogoAdicional(); limparImagensV5(); zerarHistoricoUmaVez(); nomesPedidosMaiusculos(); minimosIniciais(); statusNovoFluxo(); indisponivelAutoInicial(); padronizarCodigosAV(); } finally { lock.releaseLock(); }
 }
 /* Versão 6: só os materiais do Catálogo GOV ES têm foto. As imagens aproximadas colocadas na versão 5
    nos demais materiais são retiradas (os quadrinhos ficam em branco para o gestor inserir a imagem).
@@ -341,13 +345,62 @@ function limparHistorico() {
   const sh = aba('historico'), n = sh.getLastRow();
   if (n > 1) sh.deleteRows(2, n - 1);
 }
+/* Completa a linha até o número de colunas do catálogo (a planilha exige a mesma largura em setValues). */
+function larguraCatalogo(r) { const c = r.slice(0, NCOL); while (c.length < NCOL) c.push(''); return c; }
+/* Versão 40 – padronização dos códigos do Catálogo GOV ES (BrSupply): SOMENTE os materiais com código interno CAT-… recebem
+   o código "AV-" + Cód. Item do catálogo (ex.: CAT-001 → AV-026868). Os demais códigos (Relatório de Itens em Estoque) não mudam.
+   O código anterior fica guardado na coluna "Código anterior" e cada troca vai para o histórico. Roda uma única vez. */
+function padronizarCodigosAV() {
+  if (props().getProperty('CODIGOS_AV_V40')) return 0;
+  const sh = aba('catalogo'), n = sh.getLastRow() - 1, agora = new Date(), rows = [], av = codigosAV();
+  let trocados = 0;
+  if (n > 0) {
+    try { sh.getRange('T:T').setNumberFormat('@'); } catch (e) {}
+    const ids = sh.getRange(2, 1, n, 1).getValues(), desc = sh.getRange(2, COL.descricao + 1, n, 1).getValues();
+    const cod = sh.getRange(2, COL.codigo + 1, n, 1).getValues(), ant = sh.getRange(2, COL.codigoAnterior + 1, n, 1).getValues();
+    ids.forEach((r, i) => {
+      const atual = String(cod[i][0] == null ? '' : cod[i][0]).trim(), novo = av[atual.toUpperCase()];
+      if (!novo || !/^CAT/i.test(atual)) return;   // só os materiais com código CAT-…; os demais códigos não mudam
+      if (!String(ant[i][0] || '')) ant[i][0] = seguro(atual);
+      cod[i][0] = novo;
+      rows.push([agora, 'Código padronizado (Catálogo GOV ES)', '', String(r[0]), novo, String(desc[i][0] || ''), '', '', '', 'Código anterior: ' + atual + ' → código do Catálogo GOV ES: ' + novo]);
+    });
+    if (rows.length) {
+      sh.getRange(2, COL.codigoAnterior + 1, n, 1).setNumberFormat('@');
+      sh.getRange(2, COL.codigo + 1, n, 1).setValues(cod);
+      sh.getRange(2, COL.codigoAnterior + 1, n, 1).setValues(ant);
+      trocados = rows.length;
+    }
+  }
+  // Itens do Catálogo GOV ES que não estão cadastrados (nem como CAT-…, nem como material da lista original): entram com o código AV
+  const cat = lerCatalogo(), ativo = id => !!(cat.mapa[id] && cat.mapa[id].ativo);
+  const codigosAtivos = {}; cat.itens.forEach(i => { if (i.ativo) codigosAtivos[String(i.codigo).trim().toUpperCase()] = 1; });
+  CATALOGO_GOV_ES.forEach(e => {
+    const id = 'AV_' + e[0].slice(3);
+    if (e[1].some(ativo) || codigosAtivos[e[0]] || cat.mapa[id]) return;
+    const it = { id: id, codigo: e[0], descricao: e[2], unidade: e[3], natureza: e[4], naturezaNome: e[5], conta: '', qtd: 0, limite: 0,
+      indisponivel: true, indisponivelAuto: true, imagem: e[6], busca: e[7], qtdRelatorio: 0, ativo: true, imagemVersao: 0, oculto: false, soVisualizar: false, minimo: null, codigoAnterior: '' };
+    gravarItem(cat.sh, it);
+    rows.push([agora, 'Material cadastrado (Catálogo GOV ES)', '', id, e[0], e[2], '', 0, 0, 'Item do Catálogo GOV ES que não estava na lista de materiais; entra sem estoque (indisponível até a entrada)']);
+  });
+  if (rows.length) registrar(rows);
+  props().setProperty('CODIGOS_AV_V40', '1');
+  if (rows.length) novaVersao();
+  return trocados;
+}
+/* Mapa código interno CAT-… → código AV do Catálogo GOV ES (montado a partir de CATALOGO_GOV_ES). */
+function codigosAV() {
+  const m = {};
+  CATALOGO_GOV_ES.forEach(e => e[1].forEach(id => { if (/^CAT_/.test(id)) m[id.replace('_', '-')] = e[0]; }));
+  return m;
+}
 function carregarCatalogoInicial() {
   const sh = aba('catalogo');
   if (sh.getLastRow() > 1) return 0;
   const agora = new Date();
-  const rows = CATALOGO_INICIAL.map(r => [r[0], r[1], r[2], r[3], r[4], r[5], r[6], r[7], 0, 'NÃO', '', r[8], r[7], 'SIM', agora, 0, 'NÃO', 'NÃO']);
+  const rows = CATALOGO_INICIAL.map(r => larguraCatalogo([r[0], r[1], r[2], r[3], r[4], r[5], r[6], r[7], r[9] || 0, r[12] ? 'SIM' : 'NÃO', '', r[8], r[13] == null ? r[7] : r[13], 'SIM', agora, 0, r[11] ? 'SIM' : 'NÃO', 'NÃO', r[10] == null ? '' : r[10]]));
   sh.getRange(2, 1, rows.length, NCOL).setValues(rows);
-  registrar([[agora, 'Catálogo carregado', '', '', '', 'Relatório de Itens em Estoque de 17/10/2026 (' + rows.length + ' materiais)']]);
+  registrar([[agora, 'Catálogo carregado', '', '', '', 'Lista de materiais do almoxarifado de 26/11/2026 (' + rows.length + ' materiais)']]);
   novaVersao();
   return rows.length;
 }
@@ -355,7 +408,7 @@ function aplicarCatalogoAdicional() {
   if (props().getProperty('CAT_ADICIONAL_V1')) return 0;
   const cat = lerCatalogo(), agora = new Date();
   const rows = CATALOGO_ADICIONAL.filter(r => !cat.mapa[r[0]])
-    .map(r => [r[0], r[1], r[2], r[3], r[4], r[5], r[6], r[7], 0, 'NÃO', r[9], r[8], 0, 'SIM', agora, 0, 'NÃO', 'NÃO']);
+    .map(r => larguraCatalogo([r[0], r[1], r[2], r[3], r[4], r[5], r[6], r[7], r[10] || 0, r[13] ? 'SIM' : 'NÃO', r[9], r[8], 0, 'SIM', agora, 0, r[12] ? 'SIM' : 'NÃO', 'NÃO', r[11] == null ? '' : r[11]]));
   if (rows.length) cat.sh.getRange(cat.sh.getLastRow() + 1, 1, rows.length, NCOL).setValues(rows);
   let vinculadas = 0;
   Object.keys(VINCULOS_IMAGEM).forEach(id => { const it = cat.mapa[id]; if (it && !it.imagem) { it.imagem = VINCULOS_IMAGEM[id]; gravarItem(cat.sh, it); vinculadas++; } });
@@ -637,7 +690,7 @@ function acaoVersao() { return { versao: versaoAtual() }; }
 function paraSolicitante(i) {
   return { id: i.id, codigo: i.codigo, descricao: i.descricao, unidade: i.unidade, natureza: i.natureza, naturezaNome: i.naturezaNome,
     limite: i.limite || 0, indisponivel: !!i.indisponivel, soVisualizar: !!i.soVisualizar,
-    imagem: i.imagem || '', imagemVersao: i.imagemVersao || 0, busca: i.busca || '' };
+    imagem: i.imagem || '', imagemVersao: i.imagemVersao || 0, busca: i.busca || '', codigoAnterior: i.codigoAnterior || '' };
 }
 function acaoCatalogo() {
   garantirCatalogo();
@@ -1114,8 +1167,8 @@ function acaoPainelPublico(req) {
     pedidos: pedidos.map(p => ({ dataISO: p.dataISO, status: p.status, setor: (p.solicitante || {}).setor || '',
       andamento: (p.andamento || []).map(a => ({ status: a.status, dataISO: a.dataISO })),   // só status e data (para o tempo médio de atendimento)
       itens: p.itens.map(l => ({ id: l.id, codigo: l.codigo, descricao: l.descricao, qtd: Number(l.qtd) || 0, atendida: l.atendida == null ? null : Number(l.atendida) })) })),
-    itens: lerCatalogo().itens.filter(i => i.ativo).map(i => ({ id: i.id, codigo: i.codigo, descricao: i.descricao, natureza: i.natureza, naturezaNome: i.naturezaNome,
-      qtd: i.qtd, reservado: res[i.id] || 0, oculto: !!i.oculto, indisponivel: !!i.indisponivel, minimo: i.minimo }))
+    itens: lerCatalogo().itens.filter(i => i.ativo).map(i => ({ id: i.id, codigo: i.codigo, codigoAnterior: i.codigoAnterior || '', descricao: i.descricao, natureza: i.natureza, naturezaNome: i.naturezaNome,
+      qtd: i.qtd, reservado: res[i.id] || 0, oculto: !!i.oculto, indisponivel: !!i.indisponivel, soVisualizar: !!i.soVisualizar, minimo: i.minimo }))
   };
 }
 
@@ -1149,8 +1202,8 @@ function tabelasBackupBase(d) {
       .concat([].concat.apply([], d.pedidos.map(p => p.itens.map(l => [p.numero, dt(p.dataISO), p.solicitante.nome, p.solicitante.setor, l.codigo, l.descricao, l.unidade, l.qtd, l.atendida == null ? '' : l.atendida, p.status])))),
     'Histórico': [['Data', 'Tipo', 'Pedido', 'Código', 'Descrição', 'Antes', 'Depois', 'Variação', 'Detalhes', 'Responsável']]
       .concat(d.historico.map(h => [dt(h.dataISO), h.tipo, h.pedido, h.codigo, h.descricao, h.antes == null ? '' : h.antes, h.depois == null ? '' : h.depois, h.delta == null ? '' : h.delta, h.detalhes, h.quem])),
-    'Estoque': [['Natureza', 'Nome da natureza', 'Código', 'Descrição', 'Unidade', 'Disponível', 'Limite por pedido', 'Indisponível', 'Visível', 'Sob consulta']]
-      .concat(d.estoque.map(i => [i.natureza, i.naturezaNome, i.codigo, i.descricao, i.unidade, i.qtd, i.limite || '', i.indisponivel ? 'Sim' : 'Não', i.oculto ? 'Não' : 'Sim', i.soVisualizar ? 'Sim' : 'Não']))
+    'Estoque': [['Natureza', 'Nome da natureza', 'Código', 'Código anterior', 'Descrição', 'Unidade', 'Disponível', 'Limite por pedido', 'Indisponível', 'Visível', 'Sob consulta']]
+      .concat(d.estoque.map(i => [i.natureza, i.naturezaNome, i.codigo, i.codigoAnterior || '', i.descricao, i.unidade, i.qtd, i.limite || '', i.indisponivel ? 'Sim' : 'Não', i.oculto ? 'Não' : 'Sim', i.soVisualizar ? 'Sim' : 'Não']))
   };
 }
 /* Gera os 3 arquivos no servidor (planilha temporária exportada pelo Google em Excel e PDF) e envia por e-mail. */
@@ -1387,11 +1440,13 @@ function acaoImportarBackup(req) {
         if (!b || !b.id) return;
         const campos = { codigo: txt(b.codigo, 40), descricao: txt(b.descricao), unidade: txt(b.unidade, 60), natureza: txt(b.natureza, 30), naturezaNome: txt(b.naturezaNome, 120),
           conta: txt(b.conta, 160), qtd: Math.max(0, Number(b.qtd) || 0), limite: Math.max(0, Math.floor(Number(b.limite) || 0)), indisponivel: !!b.indisponivel, oculto: !!b.oculto, soVisualizar: !!b.soVisualizar };
+        const avBk = codigosAV()[campos.codigo.toUpperCase()]; if (avBk) campos.codigo = avBk;   // backup antigo (CAT-…): vira o código AV padronizado
         const img = /^cat:img\d{3}$/.test(b.imagem || '') || /^https?:\/\//i.test(b.imagem || '') ? String(b.imagem) : null;
-        let it = cat.mapa[String(b.id)];
+        // mesmo material com outro id (ex.: backup de outra planilha): procura pelo código e pela descrição
+        let it = cat.mapa[String(b.id)] || cat.itens.find(x => x.ativo && x.codigo === campos.codigo && x.descricao === campos.descricao);
         if (!it) {
           res.materiaisNovos++;
-          if (!simular) { it = Object.assign({ id: String(b.id), qtdRelatorio: Number(b.qtdRelatorio) || 0, imagem: img || '', imagemVersao: 0, ativo: true, busca: txt(b.busca, 200) }, campos); gravarItem(cat.sh, it);
+          if (!simular) { it = Object.assign({ id: String(b.id), qtdRelatorio: Number(b.qtdRelatorio) || 0, imagem: img || '', imagemVersao: 0, ativo: true, busca: txt(b.busca, 200), codigoAnterior: txt(b.codigoAnterior, 40) }, campos); gravarItem(cat.sh, it);
             rows.push([agora, 'Material restaurado', '', it.id, it.codigo, it.descricao, '', it.qtd, it.qtd, origem]); }
           return;
         }
@@ -1563,17 +1618,18 @@ function configurarSistema() {
   const ui = SpreadsheetApp.getUi();
   Object.keys(ABAS).forEach(aba);
   carregarCatalogoInicial(); const n = aplicarCatalogoAdicional(); limparImagensV5(); zerarHistoricoUmaVez();
+  nomesPedidosMaiusculos(); minimosIniciais(); statusNovoFluxo(); indisponivelAutoInicial(); padronizarCodigosAV();
   if (ENVIAR_EMAIL) MailApp.getRemainingDailyQuota();   // pede a autorização de e-mail
   try { instalarBackupMensal(); protegerAbas(); } catch (e) {}
   let msg = 'Catálogo pronto (' + lerCatalogo().itens.length + ' materiais' + (n ? ', incluindo ' + n + ' do Catálogo GOV ES' : '') + ').\n\n';
   if (!lerGestores().length) {
-    const nome = ui.prompt('Gestor principal (1 de 3)', 'Nome do gestor principal:', ui.ButtonSet.OK_CANCEL);
+    const nome = ui.prompt('Gestor principal (1 de ' + MAX_GESTORES + ')', 'Nome do gestor principal:', ui.ButtonSet.OK_CANCEL);
     if (nome.getSelectedButton() === ui.Button.OK) {
       const usu = ui.prompt('Gestor principal', 'Usuário para entrar (ex.: cleilson):', ui.ButtonSet.OK_CANCEL);
       const sen = usu.getSelectedButton() === ui.Button.OK ? ui.prompt('Gestor principal', 'Senha (mínimo 8 caracteres):', ui.ButtonSet.OK_CANCEL) : null;
       if (sen && sen.getSelectedButton() === ui.Button.OK) {
         const em = ui.prompt('Gestor principal', 'E-mail do gestor (para recuperar a senha):', ui.ButtonSet.OK_CANCEL);
-        try { gravarGestores([novoGestor(usu.getResponseText(), nome.getResponseText(), sen.getResponseText(), true, em.getResponseText())]); msg += 'Gestor principal cadastrado. Os outros 2 logins podem ser criados na área do gestor.\n\n'; }
+        try { gravarGestores([novoGestor(usu.getResponseText(), nome.getResponseText(), sen.getResponseText(), true, em.getResponseText())]); msg += 'Gestor principal cadastrado. Os outros ' + (MAX_GESTORES - 1) + ' logins podem ser criados na área do gestor.\n\n'; }
         catch (e) { msg += 'Gestor não cadastrado: ' + e.message + ' Ele pode ser criado no primeiro acesso à área do gestor.\n\n'; }
       }
     }
@@ -1632,267 +1688,288 @@ function menuVerificarDatas() {
 function menuDesconectar() { chavesSessao().forEach(k => props().deleteProperty(k)); SpreadsheetApp.getUi().alert('Todos os gestores foram desconectados.'); }
 
 /* ======================= Catálogos de materiais ======================= */
-/* Relatório de Itens em Estoque – 17/10/2026. Colunas: id, código, descrição, unidade, natureza, nome da natureza, conta contábil, quantidade, termo de busca. */
+/* Lista de materiais do almoxarifado – planilha "Catálogo" exportada da área do gestor em 26/11/2026 (usada só em instalação nova;
+   numa planilha que já tem materiais nada é recarregado). Colunas: id, código, descrição, unidade, natureza, nome da natureza, conta contábil,
+   quantidade (estoque), termo de busca, limite por pedido, estoque mínimo, oculto (1 = não visível), indisponível (1 = ligado pelo gestor), qtd. de referência. */
 const CATALOGO_INICIAL = [
-  ["333903007_0", "48288-1", "AÇUCAR CRISTAL BRANCO 5 KG", "SACO 5 QUILOGRAMAS", "333903007", "GÊNEROS DE ALIMENTAÇÃO", "", 350, "granulated sugar bag; sugar"],
-  ["333903007_1", "168133-1", "ADOÇANTE DIETÉTICO LIQUIDO", "UNIDADE", "333903007", "GÊNEROS DE ALIMENTAÇÃO", "", 134, "liquid sweetener bottle; sweetener"],
-  ["333903009_0", "39100-1", "BOLSA TÉRMICA 2 LITROS", "UNIDADE", "333903009", "MATERIAL FARMACOLÓGICO", "", 3, "hot water bottle; ice pack"],
-  ["333903011_0", "106466-1", "REPELENTE DE INSETOS", "UNIDADE", "333903011", "MATERIAL QUÍMICO", "", 176, "insect repellent spray; insect repellent"],
-  ["333903016_0", "10305-1", "APAGADOR P/ QUADRO BRANCO", "UNIDADE", "333903016", "MATERIAL DE EXPEDIENTE", "", 30, "whiteboard eraser; board eraser"],
-  ["333903016_1", "10304-1", "APONTADOR DE LÁPIS", "UNIDADE", "333903016", "MATERIAL DE EXPEDIENTE", "", 115, "pencil sharpener"],
-  ["333903016_2", "45249-1", "BLOCO DE AUTO DE INTIMAÇÃO - COM 02 PÁGINAS, EM 4 (QUATRO) VIAS NUMERADAS; PAPEL AP RECICLADO; SENDO: - 1ª VIA NA COR BRANCA; -2ª VIA NA COR ROSA E PAPEL AUTO COPIATIVO; - 3ª VIA NA COR AZUL PAPEL A", "BLOCO", "333903016", "MATERIAL DE EXPEDIENTE", "", 16, "carbonless copy paper; receipt book"],
-  ["333903016_3", "1620-1", "BOBINA DE SENHA; COM: 2.000 SENHAS POR ROLO", "ROLO", "333903016", "MATERIAL DE EXPEDIENTE", "", 72, "queue ticket roll; ticket roll"],
-  ["333903016_4", "32680-2", "BORRACHA PARA DINHEIRO PACOTE 50 UNIDADES", "PACOTE 50 UNIDADES", "333903016", "MATERIAL DE EXPEDIENTE", "", 53, "rubber bands"],
-  ["333903016_5", "173911-1", "CAIXA PARA CORRESPONDENCIA", "UNIDADE", "333903016", "MATERIAL DE EXPEDIENTE", "", 9, "letter tray; desk tray"],
-  ["333903016_6", "58701-1", "CANETA MARCA TEXTO", "UNIDADE", "333903016", "MATERIAL DE EXPEDIENTE", "", 1287, "highlighter pens; highlighter"],
-  ["333903016_7", "35195-1", "CANETA PARA RETROPROJETOR, COR AZUL.", "UNIDADE", "333903016", "MATERIAL DE EXPEDIENTE", "", 50, "blue permanent marker; permanent marker"],
-  ["333903016_8", "35196-1", "CANETA PARA RETROPROJETOR NA COR PRETA", "UNIDADE", "333903016", "MATERIAL DE EXPEDIENTE", "", 55, "black permanent marker; permanent marker"],
-  ["333903016_9", "35197-1", "CANETA PARA RETROPROJETOR NA COR VERMELHA", "UNIDADE", "333903016", "MATERIAL DE EXPEDIENTE", "", 174, "red permanent marker; permanent marker"],
-  ["333903016_10", "10391-1", "CAPA DE PROCESSO", "UNIDADE", "333903016", "MATERIAL DE EXPEDIENTE", "", 154, "manila folder; file folder"],
-  ["333903016_11", "36963-1", "CAPA PROCESSO SIMPLES BRANCA", "01 UNIDADE", "333903016", "MATERIAL DE EXPEDIENTE", "", 427, "white paper folder; file folder"],
-  ["333903016_12", "24168-1", "CARTOLINA AZUL 240GRS - 55X73", "01 UNIDADE", "333903016", "MATERIAL DE EXPEDIENTE", "", 71, "blue construction paper; blue paper"],
-  ["333903016_13", "24132-2", "CARTOLINA BRANCA", "UNIDADE", "333903016", "MATERIAL DE EXPEDIENTE", "", 2, "white cardboard paper; white paper sheet"],
-  ["333903016_14", "24134-1", "CARTOLINA VERDE; 240GRS - 55X73", "01 UNIDADE", "333903016", "MATERIAL DE EXPEDIENTE", "", 65, "green construction paper; green paper"],
-  ["333903016_15", "11644-1", "CLIPE NUMERO: 8/0 CAIXA 25 UNIDADES", "CAIXA", "333903016", "MATERIAL DE EXPEDIENTE", "", 44, "large paper clips; paper clips"],
-  ["333903016_16", "308151-1", "CLIPE, TRATAMENTO SUPERFICIAL:NIQUELADO, TAMANHO:6, MATERIAL:AÇO CARBONO, FORMATO:PARALELO", "CAIXA 50 UNIDADES", "333903016", "MATERIAL DE EXPEDIENTE", "", 53, "paper clips box; paper clips"],
-  ["333903016_17", "259804-1", "CLIPS; Nº 2; GALVANIZADO; CAIXA: 50 UNIDADES", "CAIXA 50 UNIDADES", "333903016", "MATERIAL DE EXPEDIENTE", "", 2, "small paper clips; paper clips"],
-  ["333903016_18", "260183-1", "CLIPS; Nº 8; GALVANIZADO; CAIXA: 25 UNIDADES", "CAIXA 25 UNIDADES", "333903016", "MATERIAL DE EXPEDIENTE", "", 39, "paper clips pile; paper clips"],
-  ["333903016_19", "15319-1", "COLA BRANCA EM BASTAO", "UNIDADE", "333903016", "MATERIAL DE EXPEDIENTE", "", 189, "glue stick"],
-  ["333903016_20", "47320-1", "COLA TERMOPLÁSTICA TRANSPARENTE 11,3 MM DIÂMETRO, BASTÃO COM 30CM APROXIMADAMENTE, GROSSO. (COLA QUENTE)", "01 UNIDADE", "333903016", "MATERIAL DE EXPEDIENTE", "", 41, "hot glue sticks; hot glue"],
-  ["333903016_21", "11652-1", "COLCHETE Nº 12", "UNIDADE", "333903016", "MATERIAL DE EXPEDIENTE", "", 26, "brass paper fastener; split pin"],
-  ["333903016_22", "10321-1", "COLCHETE Nº 15", "CAIXA", "333903016", "MATERIAL DE EXPEDIENTE", "", 2, "brass paper fasteners; split pin"],
-  ["333903016_23", "49501-1", "COLCHETE NUMERO: 3", "CAIXA", "333903016", "MATERIAL DE EXPEDIENTE", "", 18, "brass paper fasteners; split pin"],
-  ["333903016_24", "11649-1", "COLCHETE P/PASTA; MATERIAL: ACO; ACABAMENTO: LATONADO; NUMERO: 3; UNIDADE DE FORNECIMENTO: CAIXA 72 UNIDADES", "01 UNIDADE", "333903016", "MATERIAL DE EXPEDIENTE", "", 7, "brass paper fasteners; split pin"],
-  ["333903016_25", "11650-1", "COLCHETE P/PASTA N° 7 LANTONADO; CAIXA 72 UNID", "CAIXA", "333903016", "MATERIAL DE EXPEDIENTE", "", 12, "brass paper fastener; split pin"],
-  ["333903016_26", "11656-1", "CORRETIVO LIQUIDO", "UNIDADE", "333903016", "MATERIAL DE EXPEDIENTE", "", 415, "correction fluid"],
-  ["333903016_27", "10394-1", "ENVELOPE BRANCO P/ CORRESPONDENCIA 9 X 14", "UNIDADE", "333903016", "MATERIAL DE EXPEDIENTE", "", 3531, "white envelope; envelope"],
-  ["333903016_28", "76249-1", "ENVELOPE PAPEL KRAFT NATURAL 185MMX248MM", "UNIDADE", "333903016", "MATERIAL DE EXPEDIENTE", "", 69218, "kraft envelope; brown envelope"],
-  ["333903016_29", "49692-1", "ENVELOPE PAPEL KRAFT NATURAL 310MMX410MM", "UNIDADE", "333903016", "MATERIAL DE EXPEDIENTE", "", 4941, "large brown envelope; kraft envelope"],
-  ["333903016_30", "77990-1", "ENVELOPE PAPEL; MATERIAL: PAPEL KRAFT: 240 MM; ALTURA: 340 MM", "PACOTE", "333903016", "MATERIAL DE EXPEDIENTE", "", 2017, "brown paper envelope; kraft envelope"],
-  ["333903016_31", "15348-1", "ESTILETE MEDIO", "1 UNIDADE", "333903016", "MATERIAL DE EXPEDIENTE", "", 16, "utility knife; box cutter"],
-  ["333903016_32", "62620-1", "ETIQUETA AUTO ADESIVA, COR: BRANCA; ALTURA: 99,1 MM; LARGURA: 34 MM; APRESENTAÇÃO:FOLHA SOLTA; QUANTIDADE: 16 ETIQUETAS POR FOLHA; FORMATO DA FOLHA: A4; MARCA: SIMILAR PIMACO A 4362 (PARA SMO); UNIDA", "ENVELOPE", "333903016", "MATERIAL DE EXPEDIENTE", "", 20, "address labels sheet; label sheet"],
-  ["333903016_33", "34476-1", "ETIQUETA AUTO ADESIVA PARA INK-JET/LASER; COR ETIQUETA: BRANCA ; ALTURA: 25,4 MM ; LARGURA: 101,6 MM ; APRESENTACAO: FOLHA SOLTA ; QUANTIDADE: 20 ETIQUETAS POR FOLHA ; FORMATO DA FOLHA: CARTA; MARCA:", "ENVELOPE", "333903016", "MATERIAL DE EXPEDIENTE", "", 6, "address labels sheet; label sheet"],
-  ["333903016_34", "34473-1", "ETIQUETA AUTO ADESIVA PARA INK-JET/LASER; COR ETIQUETA: BRANCA ; ALTURA: 50,8 MM ; LARGURA: 101,6 MM ; APRESENTACAO: FOLHA SOLTA ; QUANTIDADE: 10 ETIQUETAS POR FOLHA ; FORMATO DA FOLHA: CARTA; MARCA:", "ENVELOPE", "333903016", "MATERIAL DE EXPEDIENTE", "", 19, "shipping labels sheet; label sheet"],
-  ["333903016_35", "10381-1", "ETIQUETA AUTO ADESIVA URGENTE", "PACOTE", "333903016", "MATERIAL DE EXPEDIENTE", "", 99, "urgent sticker; urgent stamp"],
-  ["333903016_36", "76982-2", "ETIQUETA PARA CAPA DE PROCESSO PCT C/ 100 FLS COM 2 (DUAS) ETIQUETAS CADA", "PACOTE", "333903016", "MATERIAL DE EXPEDIENTE", "", 20, "file folder labels; adhesive labels"],
-  ["333903016_37", "78006-1", "EXTRATOR DE GRAMPO", "UNIDADE", "333903016", "MATERIAL DE EXPEDIENTE", "", 304, "staple remover"],
-  ["333903016_38", "10293-1", "FICHA PALITROADA 4 X 6", "PACOTE", "333903016", "MATERIAL DE EXPEDIENTE", "", 10, "index cards"],
-  ["333903016_39", "10295-1", "FICHA PALITROADA 5 X 8 C/ 100", "PACOTE", "333903016", "MATERIAL DE EXPEDIENTE", "", 10, "index cards; index card"],
-  ["333903016_40", "104568-1", "FITA ADESIVA DUPLA FACE; MATERIAL DO ADESIVO: ADESIVO ACRILICO; COR: BRANCA; LARGURA: 18 MM; COMPRIMENTO: 30 M; UNIDADE DE FORNECIMENTO: PACOTE 6 UNIDADES.", "ROLO", "333903016", "MATERIAL DE EXPEDIENTE", "", 317, "double-sided tape; adhesive tape roll"],
-  ["333903016_41", "11677-1", "FITA ADESIVA PLASTICA FACE SIMPLES INCOLOR; 19 MM X 50 M", "UNIDADE", "333903016", "MATERIAL DE EXPEDIENTE", "", 936, "transparent adhesive tape; sellotape"],
-  ["333903016_42", "10342-1", "GRAFITE 05MM", "UNIDADE", "333903016", "MATERIAL DE EXPEDIENTE", "", 344, "mechanical pencil leads; pencil lead"],
-  ["333903016_43", "10296-1", "GRAFITE 0,7MM", "UNIDADE", "333903016", "MATERIAL DE EXPEDIENTE", "", 79, "mechanical pencil leads; pencil lead"],
-  ["333903016_44", "10341-1", "GRAFITE 09MM", "UNIDADE", "333903016", "MATERIAL DE EXPEDIENTE", "", 11, "mechanical pencil leads; pencil lead"],
-  ["333903016_45", "35208-2", "GRAMPO PARA GRAMPEADOR DE ARAME COBREADO, MEDINDO 9/14MM - (1.000 UNIDADES)", "1000 UNIDADES", "333903016", "MATERIAL DE EXPEDIENTE", "", 2, "box of staples; staples"],
-  ["333903016_46", "15393-1", "GRAMPO PARA GRAMPEADOR DE MESA, COBREADO, 26/6, CAIXA COM 1000 UNIDADES.", "CAIXA 1000 UNIDADES", "333903016", "MATERIAL DE EXPEDIENTE", "", 63, "staples 26/6; box of staples"],
-  ["333903016_47", "11760-1", "GRAMPO P/GRAMPEADOR; MATERIAL: ACO CARBONO; ACABAMENTO: GALVANIZADO; TAMANHO: 23/8; UNIDADE DE FORNECIMENTO: CAIXA 1000 UNIDADES", "CAIXA", "333903016", "MATERIAL DE EXPEDIENTE", "", 1, "heavy duty staples; box of staples"],
-  ["333903016_48", "10297-1", "GRAMPO P/GRAMPEADOR 26/6", "UNIDADE", "333903016", "MATERIAL DE EXPEDIENTE", "", 38, "stapler staples; box of staples"],
-  ["333903016_49", "121865-1", "GRAMPO TRILHO PLASTICO ESTENDIDO", "PACOTE", "333903016", "MATERIAL DE EXPEDIENTE", "", 69, "plastic prong fastener; paper fastener"],
-  ["333903016_50", "121866-1", "GRAMPO TRILHO PLASTICO PEQUENO", "PACOTE", "333903016", "MATERIAL DE EXPEDIENTE", "", 142, "plastic prong fastener; paper fastener"],
-  ["333903016_51", "54404-1", "LACRE DE SEGURANCA AZUL; APLICACAO: MALOTE; MATERIAL: POLIPROPILENO", "UNIDADE", "333903016", "MATERIAL DE EXPEDIENTE", "", 500, "plastic security seal; security seal"],
-  ["333903016_52", "10343-1", "LÁPIS PRETO Nº 02", "UNIDADE", "333903016", "MATERIAL DE EXPEDIENTE", "", 921, "graphite pencil; pencil"],
-  ["333903016_53", "15406-1", "LAPISEIRA 0,5MM", "01 UNIDADE", "333903016", "MATERIAL DE EXPEDIENTE", "", 48, "mechanical pencil"],
-  ["333903016_54", "241894-1", "LAPISEIRA 0,7 MM", "01 UNIDADE", "333903016", "MATERIAL DE EXPEDIENTE", "", 12, "mechanical pencil"],
-  ["333903016_55", "258579-1", "LAPISEIRA 0,9 MM", "01 UNIDADE", "333903016", "MATERIAL DE EXPEDIENTE", "", 48, "mechanical pencil"],
-  ["333903016_56", "49878-1", "LIVRO PROTOCOLO PARA CORRESPONDENCIA", "UNIDADE", "333903016", "MATERIAL DE EXPEDIENTE", "", 169, "ledger book; register book"],
-  ["333903016_57", "16481-1", "MARCADOR PERMANENTE PARA CD", "01 UNIDADE", "333903016", "MATERIAL DE EXPEDIENTE", "", 3, "CD marker pen; permanent marker"],
-  ["333903016_58", "234287-1", "MARCADOR/PINCEL ATOMICO PERMANENTE AZUL", "01 UNIDADE", "333903016", "MATERIAL DE EXPEDIENTE", "", 158, "blue marker pen; marker pen"],
-  ["333903016_59", "45228-1", "PAPEL A3 PCT C/500 FLS CHAMEX", "PACOTE", "333903016", "MATERIAL DE EXPEDIENTE", "", 1, "ream of paper; paper ream"],
-  ["333903016_60", "77985-1", "PAPEL CONTACT TRANSPARENTE - FOLHA 50 CM", "01 FOLHA", "333903016", "MATERIAL DE EXPEDIENTE", "", 22, "self-adhesive film roll; plastic film roll"],
-  ["333903016_61", "11765-2", "PAPEL COUCHE", "UNIDADE", "333903016", "MATERIAL DE EXPEDIENTE", "", 4061, "glossy paper; coated paper"],
-  ["333903016_62", "11713-1", "PAPEL DE SEDA ; GRAMATURA: 18 G/M²; TINTA: ATOXICA, BASE AGUA ; LARGURA: 480 MM ; COMPRIMENTO: 600 MM ; UNIDADE DE FORNECIMENTO: PACOTE 200 FL;", "UNIDADE", "333903016", "MATERIAL DE EXPEDIENTE", "", 8, "tissue paper; colored tissue paper"],
-  ["333903016_63", "10347-1", "PAPEL OFÍCIO II", "PACOTE", "333903016", "MATERIAL DE EXPEDIENTE", "", 2, "ream of paper; paper ream"],
-  ["333903016_64", "11709-1", "PAPEL SULFITE; MATERIAL: ALCALINO; COR: BRANCO; GRAMATURA: 75 G/M²; FORMATO: A4; LARGURA: 210 MM; ALTURA: 297 MM; APLICACAO: MULTIUSO; APRESENTACAO: PACOTE 500 FL; UNIDADE DE FORNECIMENTO: PACOTE", "PACOTE", "333903016", "MATERIAL DE EXPEDIENTE", "", 657, "A4 paper ream; ream of paper"],
-  ["333903016_65", "254145-1", "PASTA AZ LOMBO ESTREITO", "1 UNIDADE", "333903016", "MATERIAL DE EXPEDIENTE", "", 139, "lever arch file; ring binder"],
-  ["333903016_66", "10365-1", "PASTA AZ LOMBO ESTREITO MEMORANDO", "UNIDADE", "333903016", "MATERIAL DE EXPEDIENTE", "", 38, "lever arch file; ring binder"],
-  ["333903016_67", "1637-1", "PASTA AZ; USUAL CARTÃO; LOMBO LARGO (LL); DIMENSÃO 35X28X8 CM; ESPESSURA 1,7MM; MECANISMO NIQUELADO TIPO EXPORTAÇÃO; OLHAL E COMPRESSOR PLÁSTICO; FORRADO COM PAPEL MONOLÚCIDO 75 GR PLASTIFICADO; AVUL", "UNIDADE", "333903016", "MATERIAL DE EXPEDIENTE", "", 28, "lever arch file; ring binder"],
-  ["333903016_68", "15438-2", "PASTA CLASSIFICADORA", "UNIDADE", "333903016", "MATERIAL DE EXPEDIENTE", "", 37, "document folder; file folder"],
-  ["333903016_69", "10373-1", "PASTA COM TRILHO", "UNIDADE", "333903016", "MATERIAL DE EXPEDIENTE", "", 287, "plastic report cover; plastic folder"],
-  ["333903016_70", "11717-1", "PASTA DE PAPEL CARTÃO C/ ELÁSTICO", "UNIDADE", "333903016", "MATERIAL DE EXPEDIENTE", "", 2854, "folder with elastic band; document folder"],
-  ["333903016_71", "11721-1", "PASTA L ; MATERIAL: CLORETO DE POLIVINILA (PVC) ; GRAMATURA/ESPESSURA: 0,25 MM ; COR: CRISTAL TRANSPARENTE ; LARGURA: 225 MM ; COMPRIMENTO: 340 MM ; UNIDADE DE FORNECIMENTO: PACOTE 10 UN;", "UNIDADE", "333903016", "MATERIAL DE EXPEDIENTE", "", 238, "clear plastic folder; plastic sleeve"],
-  ["333903016_72", "76242-1", "PASTA POLIONDA COM ELASTICO", "UNIDADE", "333903016", "MATERIAL DE EXPEDIENTE", "", 533, "plastic folder elastic; plastic folder"],
-  ["333903016_73", "11722-1", "PASTA SUSPENSA ; MATERIAL: CARTAO TRIPLEX ; GRAMATURA/ESPESSURA: 350 G/M² ; ACABAMENTO: MARMORIZADA E PLASTIFICADA ; COR: CASTANHO CLARO ; HASTE: METALICO ; PONTEIRA: METALICA ; LARGURA: 240 MM ; COM", "UNIDADE", "333903016", "MATERIAL DE EXPEDIENTE", "", 45, "hanging file folders; hanging folder"],
-  ["333903016_74", "50830-1", "REGUA PLASTICA 30 CM CRISTAL", "UNIDADE", "333903016", "MATERIAL DE EXPEDIENTE", "", 18, "transparent ruler; ruler"],
-  ["333903016_75", "10377-1", "REGUA TRANSPARENTE 50CM", "UNIDADE", "333903016", "MATERIAL DE EXPEDIENTE", "", 6, "plastic ruler; ruler"],
-  ["333903016_76", "10323-1", "REQUISIÇÃO DE MATERIAL PERMANENTE", "UNIDADE", "333903016", "MATERIAL DE EXPEDIENTE", "", 196, "paper form pad; paper forms"],
-  ["333903016_77", "1211-1", "SACO PLÁSTICO, TRANSPARENTE, CRISTAL, INCOLOR, EXTRA GROSSO, COM 4 FUROS, TAMANHO A4", "UNIDADE", "333903016", "MATERIAL DE EXPEDIENTE", "", 402, "sheet protector; plastic sleeve"],
-  ["333903016_78", "10430-1", "TERMO DE ENTREGA VOLUNIDADETÁRIA DE ANIMAIS", "UNIDADE", "333903016", "MATERIAL DE EXPEDIENTE", "", 12, "paper forms; paper form pad"],
-  ["333903019_0", "10489-1", "FILME PVC TRANSPARENTE", "UNIDADE", "333903019", "MATERIAL DE ACONDICIONAMENTO E EMBALAGEM", "", 7, "plastic wrap; cling film"],
-  ["333903019_1", "10487-1", "FITILHO DE NYLON", "ROLO", "333903019", "MATERIAL DE ACONDICIONAMENTO E EMBALAGEM", "", 1, "polypropylene twine; twine"],
-  ["333903019_2", "154062-1", "LACRE MOD.009 CABO AÇO 1 MTR, AZUL, GRAVADO E NUMERADO PCTE 100 UND", "PACOTE", "333903019", "MATERIAL DE ACONDICIONAMENTO E EMBALAGEM", "", 92, "cable seal; security seal"],
-  ["333903019_3", "10488-1", "PAPEL ALUMINIO", "UNIDADE", "333903019", "MATERIAL DE ACONDICIONAMENTO E EMBALAGEM", "", 52, "aluminium foil roll; aluminium foil"],
-  ["333903021_0", "43278-1", "BANDEJA REDONDA INOX 40 CM", "01 UNIDADE", "333903021", "MATERIAL DE COPA E COZINHA", "", 13, "round stainless steel tray; serving tray"],
-  ["333903021_1", "2558-1", "BANDEJA RETANGULAR; MATERIAL: AÇO INOX", "UNIDADE", "333903021", "MATERIAL DE COPA E COZINHA", "", 16, "stainless steel tray; serving tray"],
-  ["333903021_2", "34507-1", "CANECAO ALUMINIO FORTE COM ALÇA MADEIRA CAPACIDADE 3,5 LITROS", "01 UNIDADE", "333903021", "MATERIAL DE COPA E COZINHA", "", 6, "aluminium saucepan; saucepan"],
-  ["333903021_3", "45576-1", "COADOR DE CAFE ALGODÃO MEDIO", "UNIDADE", "333903021", "MATERIAL DE COPA E COZINHA", "", 12, "cloth coffee filter; coffee filter"],
-  ["333903021_4", "73862-1", "COPO DESCARTÁVEL DE 200 ML", "PACOTE 100 UNIDADES", "333903021", "MATERIAL DE COPA E COZINHA", "", 1685, "disposable plastic cups; plastic cup"],
-  ["333903021_5", "275930-1", "COPO DESCARTAVEL 50ML", "PACOTE 100 UNIDADES", "333903021", "MATERIAL DE COPA E COZINHA", "", 576, "small plastic cups; plastic cup"],
-  ["333903021_6", "175090-1", "FILTRO REFIL PARA PURIFICADOR DE AGUA", "UNIDADE", "333903021", "MATERIAL DE COPA E COZINHA", "", 51, "water filter cartridge; water filter"],
-  ["333903021_7", "250483-1", "FUNIL INOX COM ALÇA 13 CM", "01 UNIDADE", "333903021", "MATERIAL DE COPA E COZINHA", "", 1, "stainless steel funnel; funnel"],
-  ["333903021_8", "6377-1", "JARRA; DE VIDRO; CAPACIDADE DE: 1,5 LITROS", "UNIDADE", "333903021", "MATERIAL DE COPA E COZINHA", "", 23, "glass pitcher; glass jug"],
-  ["333903021_9", "75656-1", "LIXEIRA REDONDA SEM TAMPA 14 LITROS", "UNIDADE", "333903021", "MATERIAL DE COPA E COZINHA", "", 9, "plastic waste basket; waste basket"],
-  ["333903021_10", "16369-2", "MEXEDOR PARA CAFÉ DE PLÁSTICO;PACOTE COM 500 UNIDADES", "PACOTE", "333903021", "MATERIAL DE COPA E COZINHA", "", 42, "coffee stirrer; stirrer"],
-  ["333903021_11", "78103-1", "PANO DE PRATO", "01 UNIDADE", "333903021", "MATERIAL DE COPA E COZINHA", "", 90, "tea towel; dish towel"],
-  ["333903021_12", "36590-1", "XÍCARA DE CAFÉ EM PORCELANA 75 ML COM PIRES", "01 UNIDADE", "333903021", "MATERIAL DE COPA E COZINHA", "", 36, "espresso cup and saucer; coffee cup"],
-  ["333903021_13", "106220-1", "XICARA DE CHA COM PIRES - PORCELANA", "01 UNIDADE", "333903021", "MATERIAL DE COPA E COZINHA", "", 20, "white tea cup and saucer; teacup"],
-  ["333903022_0", "246258-1", "ALCOOL ETILICO HIDRATADO 70% INPM, USO HOSPITALAR, FRASCO PLASTICO RESISTENTE, EMBALAGEM CONTENDO 1L", "LITRO", "333903022", "MATERIAL DE LIMPEZA E PRODUÇÃO DE HIGIENIZAÇÃO", "", 8, "rubbing alcohol bottle; ethanol bottle"],
-  ["333903022_1", "246259-1", "DISPENSER PARA ALCOOL GEL", "UNIDADE", "333903022", "MATERIAL DE LIMPEZA E PRODUÇÃO DE HIGIENIZAÇÃO", "", 2, "hand sanitizer dispenser; soap dispenser"],
-  ["333903022_2", "15629-1", "ESPONJA DUPLA FACE", "UNIDADE", "333903022", "MATERIAL DE LIMPEZA E PRODUÇÃO DE HIGIENIZAÇÃO", "", 156, "kitchen sponge; sponge"],
-  ["333903023_0", "221443-1", "CAMISA MANGA LONGA MASCULINA", "UNIDADE", "333903023", "UNIFORMES, TECIDOS E AVIAMENTOS", "", 1, "men's dress shirt; dress shirt"],
-  ["333903024_0", "68991-1", "DUCHA HIGIENICA", "UNIDADE", "333903024", "MATERIAL PARA MANUTENÇÃO DE BENS IMÓVEIS", "", 8, "bidet shower; bidet sprayer"],
-  ["333903024_1", "244833-1", "KIT: REPARO COMPLETO PARA CAIXA ACOPLADA DE VASOS SANITARIOS", "UNIDADE", "333903024", "MATERIAL PARA MANUTENÇÃO DE BENS IMÓVEIS", "", 40, "toilet fill valve; toilet cistern"],
-  ["333903024_2", "69702-1", "OBTURADOR COMPATIVEL COM CAIXA ACOPLADA ICASA.", "UNIDADE", "333903024", "MATERIAL PARA MANUTENÇÃO DE BENS IMÓVEIS", "", 122, "toilet flapper; toilet cistern"],
-  ["333903024_3", "252317-1", "SIFAO SANFONADO UNIVERSAL EM PVC", "01 UNIDADE", "333903024", "MATERIAL PARA MANUTENÇÃO DE BENS IMÓVEIS", "", 30, "flexible sink trap; sink trap"],
-  ["333903026_0", "231524-1", "CHUVEIRO ELETRICO TIPO DUCHA, 127V, 5500W, 3 TEMPERATURAS, COR BRANCA.", "01 UNIDADE", "333903026", "MATERIAL ELÉTRICO E ELETRÔNICO", "", 4, "electric shower; shower head"],
-  ["333903026_1", "231524-1", "CHUVEIRO ELETRICO TIPO DUCHA, 127V, 5500W, 3 TEMPERATURAS, COR BRANCA.", "01 UNIDADE", "333903026", "MATERIAL ELÉTRICO E ELETRÔNICO", "115610100 - MATERIAL DE CONSUMO (ALMOXARIFADO CENTRAL)", 16, "electric shower; shower head"],
-  ["333903026_2", "251211-1", "CHUVEIRO ELETRICO 220V", "UNIDADE", "333903026", "MATERIAL ELÉTRICO E ELETRÔNICO", "", 13, "electric shower; shower head"],
-  ["333903026_3", "251211-1", "CHUVEIRO ELETRICO 220V", "UNIDADE", "333903026", "MATERIAL ELÉTRICO E ELETRÔNICO", "115610100 - MATERIAL DE CONSUMO (ALMOXARIFADO CENTRAL)", 16, "electric shower; shower head"],
-  ["333903026_4", "132585-1", "LÂMPADA A-60 LED 12 W BIVOLT BRANCA FRIA", "01 UNIDADE", "333903026", "MATERIAL ELÉTRICO E ELETRÔNICO", "", 1861, "LED light bulb; LED lamp"],
-  ["333903026_5", "132583-1", "LAMPADA; MODELO: TUBULAR T8; TIPO: LED; POTENCIA: 20W", "UNIDADE", "333903026", "MATERIAL ELÉTRICO E ELETRÔNICO", "", 1402, "LED tube light; T8 LED tube"],
-  ["333903026_6", "152294-2", "LAMPADA TUBULAR LED, 10W, TENSAO BIVOLT, TEMPERATURA DE COR 6.400K,FLUXO LUMINISO 4.000LM, EQUIVALENTE A FLUORESCENTE DE 20W", "UNIDADE", "333903026", "MATERIAL ELÉTRICO E ELETRÔNICO", "", 945, "LED tube; LED tube light"],
-  ["333903026_7", "11728-1", "PILHA ; TIPO: ALCALINA ; TAMANHO: PEQUENA (AA) ; VOLTAGEM: 1,5 V", "UNIDADE", "333903026", "MATERIAL ELÉTRICO E ELETRÔNICO", "", 15, "AA battery; alkaline battery"],
-  ["333903026_8", "11728-1", "PILHA ; TIPO: ALCALINA ; TAMANHO: PEQUENA (AA) ; VOLTAGEM: 1,5 V", "UNIDADE", "333903026", "MATERIAL ELÉTRICO E ELETRÔNICO", "115610100 - MATERIAL DE CONSUMO (ALMOXARIFADO CENTRAL)", 100, "AA battery; alkaline battery"],
-  ["333903026_9", "1200-1", "PILHA ALCALINA, TAMANHO PALITO (AAA), 1,5 VOLTS, EMBALAGEM COM 02 UNIDADES", "UNIDADE", "333903026", "MATERIAL ELÉTRICO E ELETRÔNICO", "", 48, "AAA battery; alkaline battery"],
-  ["333903026_10", "1200-1", "PILHA ALCALINA, TAMANHO PALITO (AAA), 1,5 VOLTS, EMBALAGEM COM 02 UNIDADES", "UNIDADE", "333903026", "MATERIAL ELÉTRICO E ELETRÔNICO", "115610100 - MATERIAL DE CONSUMO (ALMOXARIFADO CENTRAL)", 200, "AAA battery; alkaline battery"],
-  ["333903026_11", "1691-1", "PILHA RECARREGÁVEL AA DE 2.050 MAH A 2500 MAH, 1,2 VOLTS, GARANTIA 1000 RECARGAS, 02 UNIDADES", "PACOTE", "333903026", "MATERIAL ELÉTRICO E ELETRÔNICO", "", 110, "rechargeable AA batteries; NiMH battery"],
-  ["333903026_12", "237967-1", "PLUG FEMEA; 10 AMPERES; 2 PINOS EM PLASTICO POLIAMIDA ANTI-CHAMA; PINO MACICO EM LIGA DE COBRE; FABRICADO DE ACORDO COM A NBR 14136 DA ABNT.", "01 UNIDADE", "333903026", "MATERIAL ELÉTRICO E ELETRÔNICO", "", 5, "NBR 14136 plug; electrical plug"],
-  ["333903026_13", "152314-1", "PLUG MACHO DE 10A 2P+T.", "UNIDADE", "333903026", "MATERIAL ELÉTRICO E ELETRÔNICO", "", 40, "NBR 14136 plug; electrical plug"],
-  ["333903026_14", "36377-1", "RESISTÊNCIA P/ CHUVEIRO CAPACIDADE 4000W, 110V,COMPATÍVEL P/ LORENZETTI", "UNIDADE", "333903026", "MATERIAL ELÉTRICO E ELETRÔNICO", "", 40, "electric shower heating element; heating element"],
-  ["333903026_15", "216441-1", "RESISTENCIA PARA CHUVEIRO", "01 UNIDADE", "333903026", "MATERIAL ELÉTRICO E ELETRÔNICO", "", 40, "electric shower heating element; heating element"],
-  ["333903026_16", "266034-1", "RESISTENCIA PARA CHUVEIRO 220V", "UNIDADE", "333903026", "MATERIAL ELÉTRICO E ELETRÔNICO", "", 39, "electric shower heating element; heating element"],
-  ["333903028_0", "194601-1", "BONE AMERICANO EM BRIM AZUL ROYAL", "UNIDADE", "333903028", "MATERIAL DE PROTEÇÃO E SEGURANÇA", "", 1, "blue baseball cap; baseball cap"],
-  ["333903028_1", "100770-2", "BOTA TATICA; MATERIAL DO CABEDAL: COURO BOVINO HIDROFUGADO; COR: PRETA; COMPRIMENTO DO CANO: 21 CM; TAMANHO: DO 37 AO 44; SOLADO: ANTIDERRAPANTE, MA", "PAR", "333903028", "MATERIAL DE PROTEÇÃO E SEGURANÇA", "", 46, "black combat boots; combat boots"],
-  ["333903028_2", "266773-1", "ECA COMPONENTE: CADEADO COMUM; MATERIAL CORPO: LATAO MACICO", "UNIDADE", "333903028", "MATERIAL DE PROTEÇÃO E SEGURANÇA", "", 4, "brass padlock; padlock"],
-  ["333903028_3", "245494-1", "MASCARA (MODELO 3D) DE USO INDIVIDUAL, LAVAVEL COM TRIPLA CAMADA DE TECIDO, NA COR PRETA, COM ELASTICO PARA PRENDER NO ROSTO E LOGOMARCA DO ORGAO EM SILKSCREEN.", "01 UNIDADE", "333903028", "MATERIAL DE PROTEÇÃO E SEGURANÇA", "", 12, "black cloth face mask; cloth face mask"],
-  ["333903028_4", "167269-1", "MASCARA TIPO RESPIRADOR PFF2, MASCARA N95", "UNIDADE", "333903028", "MATERIAL DE PROTEÇÃO E SEGURANÇA", "", 259, "N95 mask; N95 respirator"],
-  ["333903028_5", "11743-1", "MASCARA-RESPIRADOR/PURIFICADOR DE AR SEMI FACIAL", "UNIDADE", "333903028", "MATERIAL DE PROTEÇÃO E SEGURANÇA", "", 79, "half face respirator; respirator mask"],
-  ["333903028_6", "266774-1", "PECA COMPONENTE: CADEADO TETRA; MATERIAL CORPO: LATAO MACICO; LARGURA: ENTRE 50 E 53 MM", "UNIDADE", "333903028", "MATERIAL DE PROTEÇÃO E SEGURANÇA", "", 1, "brass padlock; padlock"],
-  ["333903028_7", "274332-1", "PROTETOR/BLOQUEADOR SOLAR; PROTECAO: RAIOS UVA/UVB; FATOR DE PROTECAO SOLAR 60; APRESENTACAO: LOCAO CREMOSA; VALIDADE: 12 MESES, ACONDICIONAMENTO: FRA", "UNIDADE", "333903028", "MATERIAL DE PROTEÇÃO E SEGURANÇA", "", 458, "sunscreen bottle; sunscreen"],
-  ["333903048_0", "0289346-1", "TELEFONE SEM FIO - ALCANCE: 300 M; FREQÜÊNCIA: MÍNIMO 1,90 GHZ; FUNÇÃO: IDENTIFICADOR DE CHAMADAS.", "UNIDADE", "333903048", "BENS MÓVEIS NÃO ATIVÁVEIS", "", 35, "cordless phone; cordless telephone"],
-  ["333903048_1", "243067-1", "TERMOMETRO CLINICO INFRAVERMELHO SEM CONTATO", "UNIDADE", "333903048", "BENS MÓVEIS NÃO ATIVÁVEIS", "", 1, "infrared thermometer; forehead thermometer"]
+  ["333903007_0", "48288-1", "AÇUCAR CRISTAL BRANCO - 5KG", "QUILOGRAMAS", "333903007", "GÊNEROS DE ALIMENTAÇÃO", "", 333, "granulated sugar bag; sugar", 0, 10, 0, 0, 350],
+  ["333903007_1", "168133-1", "ADOÇANTE DIETÉTICO LIQUIDO", "UNIDADE", "333903007", "GÊNEROS DE ALIMENTAÇÃO", "", 132, "liquid sweetener bottle; sweetener", 0, 10, 0, 0, 134],
+  ["333903009_0", "39100-1", "BOLSA TÉRMICA 2 LITROS", "UNIDADE", "333903009", "MATERIAL FARMACOLÓGICO", "", 1, "hot water bottle; ice pack", 0, 1, 0, 1, 3],
+  ["333903011_0", "106466-1", "REPELENTE DE INSETOS", "UNIDADE", "333903011", "MATERIAL QUÍMICO", "", 142, "insect repellent spray; insect repellent", 0, 4, 0, 0, 176],
+  ["333903016_0", "10305-1", "APAGADOR P/ QUADRO BRANCO", "UNIDADE", "333903016", "MATERIAL DE EXPEDIENTE", "", 27, "whiteboard eraser; board eraser", 0, 1, 0, 0, 30],
+  ["333903016_1", "10304-1", "APONTADOR DE LÁPIS", "UNIDADE", "333903016", "MATERIAL DE EXPEDIENTE", "", 117, "pencil sharpener", 0, 10, 0, 0, 115],
+  ["333903016_2", "45249-1", "BLOCO DE AUTO DE INTIMAÇÃO - COM 02 PÁGINAS, EM 4 (QUATRO) VIAS NUMERADAS; PAPEL AP RECICLADO; SENDO: - 1ª VIA NA COR BRANCA; -2ª VIA NA COR ROSA E PAPEL AUTO COPIATIVO; - 3ª VIA NA COR AZUL PAPEL A", "BLOCO", "333903016", "MATERIAL DE EXPEDIENTE", "", 12, "carbonless copy paper; receipt book", 0, 3, 0, 0, 16],
+  ["333903016_3", "1620-1", "BOBINA DE SENHA; COM: 2.000 SENHAS POR ROLO", "ROLO", "333903016", "MATERIAL DE EXPEDIENTE", "", 72, "queue ticket roll; ticket roll", 0, 3, 0, 0, 72],
+  ["333903016_4", "32680-2", "BORRACHA PARA DINHEIRO PACOTE 50 UNIDADES", "PACOTE", "333903016", "MATERIAL DE EXPEDIENTE", "", 51, "rubber bands", 0, 10, 0, 0, 53],
+  ["333903016_5", "173911-1", "CAIXA PARA CORRESPONDENCIA", "UNIDADE", "333903016", "MATERIAL DE EXPEDIENTE", "", 8, "letter tray; desk tray", 0, 2, 0, 0, 9],
+  ["333903016_6", "58701-1", "CANETA MARCA TEXTO - CAIXA C/ 12 UNID.", "CAIXA", "333903016", "MATERIAL DE EXPEDIENTE", "", 1234, "highlighter pens; highlighter", 0, 12, 0, 0, 1287],
+  ["333903016_7", "35195-1", "CANETA PARA RETROPROJETOR, COR AZUL.", "UNIDADE", "333903016", "MATERIAL DE EXPEDIENTE", "", 38, "blue permanent marker; permanent marker", 0, 10, 0, 0, 50],
+  ["333903016_8", "35196-1", "CANETA PARA RETROPROJETOR NA COR PRETA", "UNIDADE", "333903016", "MATERIAL DE EXPEDIENTE", "", 51, "black permanent marker; permanent marker", 0, 10, 0, 0, 55],
+  ["333903016_9", "35197-1", "CANETA PARA RETROPROJETOR NA COR VERMELHA", "UNIDADE", "333903016", "MATERIAL DE EXPEDIENTE", "", 166, "red permanent marker; permanent marker", 0, 10, 0, 0, 174],
+  ["333903016_10", "10391-1", "CAPA DE PROCESSO", "UNIDADE", "333903016", "MATERIAL DE EXPEDIENTE", "", 137, "manila folder; file folder", 0, 3, 0, 0, 154],
+  ["333903016_11", "36963-1", "CAPA PROCESSO SIMPLES BRANCA", "UNIDADE", "333903016", "MATERIAL DE EXPEDIENTE", "", 377, "white paper folder; file folder", 0, 3, 0, 0, 427],
+  ["333903016_12", "24168-1", "CARTOLINA AZUL 240GRS - 55X73", "UNIDADE", "333903016", "MATERIAL DE EXPEDIENTE", "", 61, "blue construction paper; blue paper", 0, 3, 0, 0, 71],
+  ["333903016_13", "24132-2", "CARTOLINA BRANCA", "UNIDADE", "333903016", "MATERIAL DE EXPEDIENTE", "", 4, "white cardboard paper; white paper sheet", 0, 1, 0, 0, 2],
+  ["333903016_14", "24134-1", "CARTOLINA VERDE; 240GRS - 55X73", "UNIDADE", "333903016", "MATERIAL DE EXPEDIENTE", "", 60, "green construction paper; green paper", 0, 3, 0, 0, 65],
+  ["333903016_16", "308151-1", "CLIPS TRATAMENTO, TAMANHO:6, MATERIAL:AÇO CARBONO, FORMATO:PARALELO", "CAIXA 25 UNIDADES", "333903016", "MATERIAL DE EXPEDIENTE", "", 120, "paper clips box; paper clips", 0, 3, 0, 0, 53],
+  ["333903016_17", "259804-1", "CLIPS; Nº 2; GALVANIZADO; CAIXA: 50 UNIDADES", "CAIXA", "333903016", "MATERIAL DE EXPEDIENTE", "", 0, "small paper clips; paper clips", 0, 1, 0, 0, 2],
+  ["333903016_18", "260183-1", "CLIPS; Nº 8;  CAIXA C/ 25 UNIDADES", "CAIXA", "333903016", "MATERIAL DE EXPEDIENTE", "", 26, "paper clips pile; paper clips", 0, 3, 0, 0, 39],
+  ["333903016_19", "15319-1", "COLA BRANCA EM BASTAO", "UNIDADE", "333903016", "MATERIAL DE EXPEDIENTE", "", 170, "glue stick", 0, 10, 0, 0, 189],
+  ["333903016_20", "47320-1", "COLA TERMOPLÁSTICA TRANSPARENTE 11,3 MM DIÂMETRO, BASTÃO COM 30CM APROXIMADAMENTE, GROSSO. (COLA QUENTE)", "UNIDADE", "333903016", "MATERIAL DE EXPEDIENTE", "", 1, "hot glue sticks; hot glue", 0, 10, 0, 1, 41],
+  ["333903016_21", "11652-1", "COLCHETE Nº 12 - CAIXA C/ 72 UNIDADES", "CAIXA", "333903016", "MATERIAL DE EXPEDIENTE", "", 23, "brass paper fastener; split pin", 0, 3, 0, 0, 26],
+  ["333903016_22", "10321-1", "COLCHETE Nº 15 -  CAIXA C/72 UNIDADES", "CAIXA", "333903016", "MATERIAL DE EXPEDIENTE", "", 1, "brass paper fasteners; split pin", 0, 1, 0, 0, 2],
+  ["333903016_23", "49501-1", "COLCHETE Nº 3 - CAIXA C/ 72 UNIDADES", "CAIXA", "333903016", "MATERIAL DE EXPEDIENTE", "", 25, "brass paper fasteners; split pin", 0, 3, 0, 0, 18],
+  ["333903016_25", "11650-1", "COLCHETE N° 7 - CAIXA C/72 UNID", "CAIXA", "333903016", "MATERIAL DE EXPEDIENTE", "", 12, "brass paper fastener; split pin", 0, 3, 0, 0, 12],
+  ["333903016_26", "11656-1", "CORRETIVO LIQUIDO", "UNIDADE", "333903016", "MATERIAL DE EXPEDIENTE", "", 455, "correction fluid", 0, 10, 0, 0, 415],
+  ["333903016_27", "10394-1", "ENVELOPE BRANCO P/ CORRESPONDENCIA 9 X 14 - CX C/ 500 UNIDADES", "CAIXA", "333903016", "MATERIAL DE EXPEDIENTE", "", 4035, "white envelope; envelope", 0, 10, 0, 0, 3531],
+  ["333903016_28", "76249-1", "ENVELOPE PAPEL KRAFT NATURAL 185MMX248MM - CX C/ 250 UNIDADES", "CAIXA", "333903016", "MATERIAL DE EXPEDIENTE", "", 70968, "kraft envelope; brown envelope", 0, 10, 0, 0, 69218],
+  ["333903016_29", "49692-1", "ENVELOPE PAPEL KRAFT NATURAL 310MMX410MM - CX C/ 100 UNIDADES", "CAIXA", "333903016", "MATERIAL DE EXPEDIENTE", "", 4954, "large brown envelope; kraft envelope", 0, 10, 0, 0, 4941],
+  ["333903016_30", "77990-1", "ENVELOPE PAPEL; MATERIAL: PAPEL KRAFT: 240 MM; ALTURA: 340 MM - CX C/ 250 UNIDADES", "CAIXA", "333903016", "MATERIAL DE EXPEDIENTE", "", 1987, "brown paper envelope; kraft envelope", 0, 10, 0, 0, 2017],
+  ["333903016_31", "15348-1", "ESTILETE MEDIO", "UNIDADE", "333903016", "MATERIAL DE EXPEDIENTE", "", 1, "utility knife; box cutter", 0, 1, 0, 1, 16],
+  ["333903016_32", "62620-1", "ETIQUETA AUTO ADESIVA, COR: BRANCA; ALTURA: 99,1 MM; LARGURA: 34 MM; APRESENTAÇÃO:FOLHA SOLTA; QUANTIDADE: 16 ETIQUETAS POR FOLHA; FORMATO DA FOLHA: A4; MARCA: SIMILAR PIMACO A 4362 (PARA SMO); UNIDA", "ENVELOPE", "333903016", "MATERIAL DE EXPEDIENTE", "", 15, "address labels sheet; label sheet", 0, 3, 0, 0, 20],
+  ["333903016_33", "34476-1", "ETIQUETA AUTO ADESIVA PARA INK-JET/LASER; COR ETIQUETA: BRANCA ; ALTURA: 25,4 MM ; LARGURA: 101,6 MM ; APRESENTACAO: FOLHA SOLTA ; QUANTIDADE: 20 ETIQUETAS POR FOLHA ; FORMATO DA FOLHA: CARTA; MARCA:", "ENVELOPE", "333903016", "MATERIAL DE EXPEDIENTE", "", 3, "address labels sheet; label sheet", 0, 2, 0, 0, 6],
+  ["333903016_34", "34473-1", "ETIQUETA AUTO ADESIVA PARA INK-JET/LASER; COR ETIQUETA: BRANCA ; ALTURA: 50,8 MM ; LARGURA: 101,6 MM ; APRESENTACAO: FOLHA SOLTA ; QUANTIDADE: 10 ETIQUETAS POR FOLHA ; FORMATO DA FOLHA: CARTA; MARCA:", "ENVELOPE", "333903016", "MATERIAL DE EXPEDIENTE", "", 14, "shipping labels sheet; label sheet", 0, 3, 0, 0, 19],
+  ["333903016_35", "10381-1", "ETIQUETA AUTO ADESIVA URGENTE", "PACOTE", "333903016", "MATERIAL DE EXPEDIENTE", "", 100, "urgent sticker; urgent stamp", 0, 3, 0, 0, 99],
+  ["333903016_36", "76982-2", "ETIQUETA PARA CAPA DE PROCESSO PCT C/ 100 FLS COM 2 (DUAS) ETIQUETAS CADA", "PACOTE", "333903016", "MATERIAL DE EXPEDIENTE", "", 67, "file folder labels; adhesive labels", 0, 3, 0, 0, 20],
+  ["333903016_37", "78006-1", "EXTRATOR DE GRAMPO", "UNIDADE", "333903016", "MATERIAL DE EXPEDIENTE", "", 296, "staple remover", 0, 1, 0, 0, 304],
+  ["333903016_38", "10293-1", "FICHA PAUTADA 4 X 6 - C/100 UNID", "PACOTE", "333903016", "MATERIAL DE EXPEDIENTE", "", 7, "index cards", 0, 3, 0, 0, 10],
+  ["333903016_39", "10295-1", "FICHA PAUTADA 5 X 8 C/ 100 UNID", "PACOTE", "333903016", "MATERIAL DE EXPEDIENTE", "", 9, "index cards; index card", 0, 3, 0, 0, 10],
+  ["333903016_40", "104568-1", "FITA ADESIVA DUPLA FACE; MATERIAL DO ADESIVO: ADESIVO ACRILICO; COR: BRANCA; LARGURA: 18 MM; COMPRIMENTO: 30 M; UNIDADE DE FORNECIMENTO", "UNIDADE", "333903016", "MATERIAL DE EXPEDIENTE", "", 305, "double-sided tape; adhesive tape roll", 0, 3, 0, 0, 317],
+  ["333903016_41", "11677-1", "FITA ADESIVA PLASTICA FACE SIMPLES INCOLOR; 19 MM X 50 M", "UNIDADE", "333903016", "MATERIAL DE EXPEDIENTE", "", 903, "transparent adhesive tape; sellotape", 0, 10, 0, 0, 936],
+  ["333903016_42", "10342-1", "GRAFITE 0,5MM - C/12 UNID", "TUBO", "333903016", "MATERIAL DE EXPEDIENTE", "", 336, "mechanical pencil leads; pencil lead", 0, 3, 0, 0, 344],
+  ["333903016_43", "10296-1", "GRAFITE 0,7MM - C/12 UNID", "TUBO", "333903016", "MATERIAL DE EXPEDIENTE", "", 76, "mechanical pencil leads; pencil lead", 0, 3, 0, 0, 79],
+  ["333903016_44", "10341-1", "GRAFITE 0,9MM - C/ 12 UNID", "TUBO", "333903016", "MATERIAL DE EXPEDIENTE", "", 8, "mechanical pencil leads; pencil lead", 0, 3, 0, 0, 11],
+  ["333903016_45", "35208-2", "GRAMPO PARA GRAMPEADOR, MEDINDO 9/14MM - 1000 UNID", "CAIXA", "333903016", "MATERIAL DE EXPEDIENTE", "", 0, "box of staples; staples", 0, 1, 0, 0, 2],
+  ["333903016_46", "15393-1", "GRAMPO PARA GRAMPEADOR DE MESA, 26/6  - 1000 UNID", "CAIXA", "333903016", "MATERIAL DE EXPEDIENTE", "", 90, "staples 26/6; box of staples", 0, 1, 0, 0, 63],
+  ["333903016_47", "11760-1", "GRAMPO P/GRAMPEADOR; MATERIAL: ACO CARBONO; ACABAMENTO: GALVANIZADO; TAMANHO: 23/8; UNIDADE DE FORNECIMENTO: CAIXA 1000 UNIDADES", "CAIXA", "333903016", "MATERIAL DE EXPEDIENTE", "", 2, "heavy duty staples; box of staples", 0, 1, 0, 0, 1],
+  ["333903016_48", "10297-1", "GRAMPO P/GRAMPEADOR 26/6", "UNIDADE", "333903016", "MATERIAL DE EXPEDIENTE", "", 0, "stapler staples; box of staples", 0, 1, 0, 0, 38],
+  ["333903016_49", "121865-1", "GRAMPO TRILHO PLASTICO ESTENDIDO C/50 UNID", "PACOTE", "333903016", "MATERIAL DE EXPEDIENTE", "", 79, "plastic prong fastener; paper fastener", 0, 3, 0, 0, 69],
+  ["333903016_50", "121866-1", "GRAMPO TRILHO PLASTICO PEQUENO C/50 UNID", "PACOTE", "333903016", "MATERIAL DE EXPEDIENTE", "", 140, "plastic prong fastener; paper fastener", 0, 3, 0, 0, 142],
+  ["333903016_51", "54404-1", "LACRE DE SEGURANCA AZUL; APLICACAO: MALOTE; MATERIAL: POLIPROPILENO", "UNIDADE", "333903016", "MATERIAL DE EXPEDIENTE", "", 500, "plastic security seal; security seal", 0, 3, 0, 0, 500],
+  ["333903016_52", "10343-1", "LÁPIS PRETO Nº 02", "UNIDADE", "333903016", "MATERIAL DE EXPEDIENTE", "", 764, "graphite pencil; pencil", 0, 10, 0, 0, 921],
+  ["333903016_53", "15406-1", "LAPISEIRA 0,5MM", "UNIDADE", "333903016", "MATERIAL DE EXPEDIENTE", "", 42, "mechanical pencil", 0, 10, 0, 0, 48],
+  ["333903016_54", "241894-1", "LAPISEIRA 0,7MM", "UNIDADE", "333903016", "MATERIAL DE EXPEDIENTE", "", 11, "mechanical pencil", 0, 3, 0, 0, 12],
+  ["333903016_55", "258579-1", "LAPISEIRA 0,9MM", "UNIDADE", "333903016", "MATERIAL DE EXPEDIENTE", "", 46, "mechanical pencil", 0, 10, 0, 0, 48],
+  ["333903016_56", "49878-1", "LIVRO PROTOCOLO PARA CORRESPONDENCIA", "UNIDADE", "333903016", "MATERIAL DE EXPEDIENTE", "", 166, "ledger book; register book", 0, 3, 0, 0, 169],
+  ["333903016_57", "16481-1", "MARCADOR PERMANENTE PARA CD", "UNIDADE", "333903016", "MATERIAL DE EXPEDIENTE", "", 1, "CD marker pen; permanent marker", 0, 1, 0, 1, 3],
+  ["333903016_58", "234287-1", "MARCADOR/PINCEL ATOMICO PERMANENTE AZUL", "UNIDADE", "333903016", "MATERIAL DE EXPEDIENTE", "", 78, "blue marker pen; marker pen", 0, 10, 0, 0, 158],
+  ["333903016_59", "45228-1", "PAPEL A3 PCT C/500 FLS CHAMEX", "PACOTE", "333903016", "MATERIAL DE EXPEDIENTE", "", 1, "ream of paper; paper ream", 0, 1, 0, 1, 1],
+  ["333903016_60", "77985-1", "PAPEL CONTACT TRANSPARENTE - FOLHA 50 CM", "UNIDADE", "333903016", "MATERIAL DE EXPEDIENTE", "", 12, "self-adhesive film roll; plastic film roll", 0, 6, 0, 0, 22],
+  ["333903016_61", "11765-2", "PAPEL COUCHE", "UNIDADE", "333903016", "MATERIAL DE EXPEDIENTE", "", 3994, "glossy paper; coated paper", 0, 10, 0, 0, 4061],
+  ["333903016_62", "11713-1", "PAPEL DE SEDA ; GRAMATURA: 18 G/M²; TINTA: ATOXICA, BASE AGUA ; LARGURA: 480 MM ; COMPRIMENTO: 600 MM ; UNIDADE DE FORNECIMENTO: PACOTE 200 FL;", "UNIDADE", "333903016", "MATERIAL DE EXPEDIENTE", "", 8, "tissue paper; colored tissue paper", 0, 2, 0, 0, 8],
+  ["333903016_63", "10347-1", "PAPEL OFÍCIO II", "PACOTE", "333903016", "MATERIAL DE EXPEDIENTE", "", 2, "ream of paper; paper ream", 0, 1, 0, 0, 2],
+  ["333903016_64", "11709-1", "PAPEL SULFITE; MATERIAL: ALCALINO; COR: BRANCO; GRAMATURA: 75 G/M²; FORMATO: A4; LARGURA: 210 MM; ALTURA: 297 MM; APLICACAO: MULTIUSO; APRESENTACAO: PACOTE 500 FL; UNIDADE DE FORNECIMENTO: PACOTE", "PACOTE", "333903016", "MATERIAL DE EXPEDIENTE", "", 588, "A4 paper ream; ream of paper", 0, 6, 0, 0, 657],
+  ["333903016_65", "254145-1", "PASTA AZ LOMBO ESTREITO", "UNIDADE", "333903016", "MATERIAL DE EXPEDIENTE", "", 136, "lever arch file; ring binder", 0, 10, 0, 0, 139],
+  ["333903016_66", "10365-1", "PASTA AZ LOMBO ESTREITO MEMORANDO", "UNIDADE", "333903016", "MATERIAL DE EXPEDIENTE", "", 39, "lever arch file; ring binder", 0, 10, 0, 0, 38],
+  ["333903016_67", "1637-1", "PASTA AZ; USUAL CARTÃO; LOMBO LARGO (LL); DIMENSÃO 35X28X8 CM; ESPESSURA 1,7MM; MECANISMO NIQUELADO TIPO EXPORTAÇÃO; OLHAL E COMPRESSOR PLÁSTICO; FORRADO COM PAPEL MONOLÚCIDO 75 GR PLASTIFICADO; AVUL", "UNIDADE", "333903016", "MATERIAL DE EXPEDIENTE", "", 25, "lever arch file; ring binder", 0, 1, 0, 0, 28],
+  ["333903016_68", "15438-2", "PASTA CLASSIFICADORA", "UNIDADE", "333903016", "MATERIAL DE EXPEDIENTE", "", 38, "document folder; file folder", 0, 9, 0, 0, 37],
+  ["333903016_69", "10373-1", "PASTA COM TRILHO", "UNIDADE", "333903016", "MATERIAL DE EXPEDIENTE", "", 285, "plastic report cover; plastic folder", 0, 10, 0, 0, 287],
+  ["333903016_70", "11717-1", "PASTA DE PAPEL CARTÃO C/ ELÁSTICO", "UNIDADE", "333903016", "MATERIAL DE EXPEDIENTE", "", 3233, "folder with elastic band; document folder", 0, 10, 0, 0, 2854],
+  ["333903016_71", "11721-1", "PASTA L ; MATERIAL: CLORETO DE POLIVINILA (PVC) ; GRAMATURA/ESPESSURA: 0,25 MM ; COR: CRISTAL TRANSPARENTE ; LARGURA: 225 MM ; COMPRIMENTO: 340 MM ; UNIDADE DE FORNECIMENTO: PACOTE 10 UN;", "UNIDADE", "333903016", "MATERIAL DE EXPEDIENTE", "", 209, "clear plastic folder; plastic sleeve", 0, 10, 0, 0, 238],
+  ["333903016_72", "76242-1", "PASTA POLIONDA COM ELASTICO", "UNIDADE", "333903016", "MATERIAL DE EXPEDIENTE", "", 603, "plastic folder elastic; plastic folder", 0, 10, 0, 0, 533],
+  ["333903016_73", "11722-1", "PASTA SUSPENSA ; MATERIAL: CARTAO TRIPLEX ; GRAMATURA/ESPESSURA: 350 G/M² ; ACABAMENTO: MARMORIZADA E PLASTIFICADA ; COR: CASTANHO CLARO ; HASTE: METALICO ; PONTEIRA: METALICA ; LARGURA: 240 MM ; COM", "UNIDADE", "333903016", "MATERIAL DE EXPEDIENTE", "", 134, "hanging file folders; hanging folder", 0, 10, 0, 0, 45],
+  ["333903016_74", "50830-1", "REGUA PLASTICA 30 CM CRISTAL", "UNIDADE", "333903016", "MATERIAL DE EXPEDIENTE", "", 17, "transparent ruler; ruler", 0, 1, 0, 0, 18],
+  ["333903016_75", "10377-1", "REGUA TRANSPARENTE 50CM", "UNIDADE", "333903016", "MATERIAL DE EXPEDIENTE", "", 7, "plastic ruler; ruler", 0, 1, 0, 0, 6],
+  ["333903016_76", "10323-1", "REQUISIÇÃO DE MATERIAL PERMANENTE", "UNIDADE", "333903016", "MATERIAL DE EXPEDIENTE", "", 198, "paper form pad; paper forms", 0, 3, 0, 0, 196],
+  ["333903016_77", "1211-1", "SACO PLÁSTICO, TRANSPARENTE, CRISTAL, INCOLOR, EXTRA GROSSO, COM 4 FUROS, TAMANHO A4", "UNIDADE", "333903016", "MATERIAL DE EXPEDIENTE", "", 318, "sheet protector; plastic sleeve", 0, 10, 0, 0, 402],
+  ["333903016_78", "10430-1", "TERMO DE ENTREGA VOLUNTÁRIA DE ANIMAIS", "UNIDADE", "333903016", "MATERIAL DE EXPEDIENTE", "", 12, "paper forms; paper form pad", 0, 3, 1, 0, 12],
+  ["333903019_0", "10489-1", "FILME PVC TRANSPARENTE", "UNIDADE", "333903019", "MATERIAL DE ACONDICIONAMENTO E EMBALAGEM", "", 1, "plastic wrap; cling film", 0, 2, 0, 1, 7],
+  ["333903019_1", "10487-1", "FITILHO DE NYLON", "ROLO", "333903019", "MATERIAL DE ACONDICIONAMENTO E EMBALAGEM", "", 0, "polypropylene twine; twine", 0, 1, 0, 0, 1],
+  ["333903019_2", "154062-1", "LACRE MOD.009 CABO AÇO 1 MTR, AZUL, GRAVADO E NUMERADO PCTE 100 UND", "PACOTE", "333903019", "MATERIAL DE ACONDICIONAMENTO E EMBALAGEM", "", 271, "cable seal; security seal", 0, 1, 0, 0, 92],
+  ["333903019_3", "10488-1", "PAPEL ALUMINIO", "UNIDADE", "333903019", "MATERIAL DE ACONDICIONAMENTO E EMBALAGEM", "", 57, "aluminium foil roll; aluminium foil", 0, 10, 0, 0, 52],
+  ["333903021_0", "43278-1", "BANDEJA REDONDA INOX 40 CM", "UNIDADE", "333903021", "MATERIAL DE COPA E COZINHA", "", 13, "round stainless steel tray; serving tray", 0, 1, 1, 1, 13],
+  ["333903021_1", "2558-1", "BANDEJA RETANGULAR; MATERIAL: AÇO INOX", "UNIDADE", "333903021", "MATERIAL DE COPA E COZINHA", "", 15, "stainless steel tray; serving tray", 0, 1, 1, 1, 16],
+  ["333903021_2", "34507-1", "CANECAO ALUMINIO FORTE COM ALÇA MADEIRA CAPACIDADE 3,5 LITROS", "UNIDADE", "333903021", "MATERIAL DE COPA E COZINHA", "", 6, "aluminium saucepan; saucepan", 0, 1, 1, 0, 6],
+  ["333903021_3", "45576-1", "COADOR DE CAFE ALGODÃO PEQUENO", "UNIDADE", "333903021", "MATERIAL DE COPA E COZINHA", "", 8, "cloth coffee filter; coffee filter", 0, 1, 0, 1, 12],
+  ["333903021_4", "73862-1", "COPO DESCARTÁVEL DE 200 ML - 100 UNIDADES", "PACOTE", "333903021", "MATERIAL DE COPA E COZINHA", "", 1525, "disposable plastic cups; plastic cup", 0, 10, 0, 0, 1685],
+  ["333903021_5", "275930-1", "COPO DESCARTAVEL 50ML - 100 UNIDADES", "PACOTE", "333903021", "MATERIAL DE COPA E COZINHA", "", 548, "small plastic cups; plastic cup", 0, 10, 0, 0, 576],
+  ["333903021_6", "175090-1", "FILTRO REFIL PARA PURIFICADOR DE AGUA", "UNIDADE", "333903021", "MATERIAL DE COPA E COZINHA", "", 45, "water filter cartridge; water filter", 0, 2, 0, 0, 51],
+  ["333903021_7", "250483-1", "FUNIL INOX COM ALÇA 13 CM", "UNIDADE", "333903021", "MATERIAL DE COPA E COZINHA", "", 0, "stainless steel funnel; funnel", 0, 1, 1, 0, 1],
+  ["333903021_8", "6377-1", "JARRA; DE VIDRO; CAPACIDADE DE: 1,5 LITROS", "UNIDADE", "333903021", "MATERIAL DE COPA E COZINHA", "", 23, "glass pitcher; glass jug", 0, 1, 1, 0, 23],
+  ["333903021_9", "75656-1", "LIXEIRA REDONDA SEM TAMPA 14 LITROS", "UNIDADE", "333903021", "MATERIAL DE COPA E COZINHA", "", 6, "plastic waste basket; waste basket", 0, 1, 0, 0, 9],
+  ["333903021_10", "16369-2", "MEXEDOR PARA CAFÉ DE PLÁSTICO;PACOTE COM 500 UNIDADES", "PACOTE", "333903021", "MATERIAL DE COPA E COZINHA", "", 40, "coffee stirrer; stirrer", 0, 10, 0, 0, 42],
+  ["333903021_11", "78103-1", "PANO DE PRATO", "UNIDADE", "333903021", "MATERIAL DE COPA E COZINHA", "", 60, "tea towel; dish towel", 0, 1, 0, 0, 90],
+  ["333903021_12", "36590-1", "XÍCARA DE CAFÉ EM PORCELANA 75 ML COM PIRES", "UNIDADE", "333903021", "MATERIAL DE COPA E COZINHA", "", 2, "espresso cup and saucer; coffee cup", 0, 1, 1, 0, 36],
+  ["333903021_13", "106220-1", "XICARA DE CHA COM PIRES - PORCELANA", "UNIDADE", "333903021", "MATERIAL DE COPA E COZINHA", "", 48, "white tea cup and saucer; teacup", 0, 1, 1, 0, 20],
+  ["333903022_0", "246258-1", "ALCOOL ETILICO HIDRATADO 70% INPM, USO HOSPITALAR, FRASCO PLASTICO RESISTENTE, EMBALAGEM CONTENDO 1L", "FRASCO", "333903022", "MATERIAL DE LIMPEZA E PRODUÇÃO DE HIGIENIZAÇÃO", "", 5, "rubbing alcohol bottle; ethanol bottle", 0, 2, 0, 1, 8],
+  ["333903022_1", "246259-1", "DISPENSER PARA ALCOOL GEL", "UNIDADE", "333903022", "MATERIAL DE LIMPEZA E PRODUÇÃO DE HIGIENIZAÇÃO", "", 2, "hand sanitizer dispenser; soap dispenser", 0, 1, 0, 0, 2],
+  ["333903022_2", "15629-1", "ESPONJA DUPLA FACE", "UNIDADE", "333903022", "MATERIAL DE LIMPEZA E PRODUÇÃO DE HIGIENIZAÇÃO", "", 156, "kitchen sponge; sponge", 0, 6, 1, 1, 156],
+  ["333903023_0", "221443-1", "CAMISA MANGA LONGA MASCULINA - TAMANHO GG", "UNIDADE", "333903023", "UNIFORMES, TECIDOS E AVIAMENTOS", "", 1, "men's dress shirt; dress shirt", 0, 1, 0, 1, 1],
+  ["333903024_0", "68991-1", "DUCHA HIGIENICA", "UNIDADE", "333903024", "MATERIAL PARA MANUTENÇÃO DE BENS IMÓVEIS", "", 8, "bidet shower; bidet sprayer", 0, 1, 0, 1, 8],
+  ["333903024_1", "244833-1", "KIT: REPARO COMPLETO PARA CAIXA ACOPLADA DE VASOS SANITARIOS", "UNIDADE", "333903024", "MATERIAL PARA MANUTENÇÃO DE BENS IMÓVEIS", "", 40, "toilet fill valve; toilet cistern", 0, 3, 0, 0, 40],
+  ["333903024_2", "69702-1", "OBTURADOR COMPATIVEL COM CAIXA ACOPLADA ICASA.", "UNIDADE", "333903024", "MATERIAL PARA MANUTENÇÃO DE BENS IMÓVEIS", "", 118, "toilet flapper; toilet cistern", 0, 3, 0, 0, 122],
+  ["333903024_3", "252317-1", "SIFAO SANFONADO UNIVERSAL EM PVC", "UNIDADE", "333903024", "MATERIAL PARA MANUTENÇÃO DE BENS IMÓVEIS", "", 30, "flexible sink trap; sink trap", 0, 1, 1, 0, 30],
+  ["333903026_0", "231524-1", "CHUVEIRO ELETRICO TIPO DUCHA, 127V, 5500W, 3 TEMPERATURAS, COR BRANCA.", "UNIDADE", "333903026", "MATERIAL ELÉTRICO E ELETRÔNICO", "115610100 - MATERIAL DE CONSUMO (ALMOXARIFADO CENTRAL)", 20, "electric shower; shower head", 1, 1, 0, 1, 4],
+  ["333903026_2", "251211-1", "CHUVEIRO ELETRICO 220V", "UNIDADE", "333903026", "MATERIAL ELÉTRICO E ELETRÔNICO", "", 29, "electric shower; shower head", 1, 1, 0, 1, 13],
+  ["333903026_4", "132585-1", "LÂMPADA A-60 LED 12 W BIVOLT BRANCA FRIA", "UNIDADE", "333903026", "MATERIAL ELÉTRICO E ELETRÔNICO", "", 807, "LED light bulb; LED lamp", 0, 10, 0, 0, 1861],
+  ["333903026_5", "132583-1", "LAMPADA TUBULAR T8; TIPO: LED; POTENCIA: 20W", "UNIDADE", "333903026", "MATERIAL ELÉTRICO E ELETRÔNICO", "", 246, "LED tube light; T8 LED tube", 0, 10, 0, 0, 1402],
+  ["333903026_6", "152294-2", "LAMPADA TUBULAR LED, 10W, TENSAO BIVOLT, TEMPERATURA DE COR 6.400K,FLUXO LUMINISO 4.000LM, EQUIVALENTE A FLUORESCENTE DE 20W", "UNIDADE", "333903026", "MATERIAL ELÉTRICO E ELETRÔNICO", "", 956, "LED tube; LED tube light", 0, 10, 0, 0, 945],
+  ["333903026_7", "11728-1", "PILHA ; TIPO: ALCALINA ; TAMANHO: PEQUENA (AA) 1,5 V - CARTELA C/02 UNIDADES", "CARTELA", "333903026", "MATERIAL ELÉTRICO E ELETRÔNICO", "", 8, "AA battery; alkaline battery", 0, 3, 0, 0, 15],
+  ["333903026_8", "11728-1", "PILHA ; TIPO: ALCALINA ; TAMANHO: PEQUENA (AA) 1,5 V - CARTELA C/08 UNIDADES", "CARTELA", "333903026", "MATERIAL ELÉTRICO E ELETRÔNICO", "115610100 - MATERIAL DE CONSUMO (ALMOXARIFADO CENTRAL)", 6, "AA battery; alkaline battery", 0, 3, 0, 0, 100],
+  ["333903026_9", "1200-1", "PILHA ALCALINA, TAMANHO PALITO (AAA), 1,5 VOLTS - CARTELA C/02 UNIDADES", "CARTELA", "333903026", "MATERIAL ELÉTRICO E ELETRÔNICO", "", 38, "AAA battery; alkaline battery", 0, 3, 0, 0, 48],
+  ["333903026_10", "1200-1", "PILHA ALCALINA, TAMANHO PALITO (AAA), 1,5 VOLTS - CARTELA C/08 UNIDADES", "CARTELA", "333903026", "MATERIAL ELÉTRICO E ELETRÔNICO", "115610100 - MATERIAL DE CONSUMO (ALMOXARIFADO CENTRAL)", 14, "AAA battery; alkaline battery", 0, 3, 0, 0, 200],
+  ["333903026_11", "1691-1", "PILHA RECARREGÁVEL AA DE 2.050 MAH A 2500 MAH, 1,2 VOLTS, GARANTIA 1000 RECARGAS, 02 UNIDADES", "CARTELA", "333903026", "MATERIAL ELÉTRICO E ELETRÔNICO", "", 47, "rechargeable AA batteries; NiMH battery", 0, 3, 0, 0, 110],
+  ["333903026_12", "237967-1", "PLUG FEMEA; 10 AMPERES; 2 PINOS EM PLASTICO POLIAMIDA ANTI-CHAMA; PINO MACICO EM LIGA DE COBRE; FABRICADO DE ACORDO COM A NBR 14136 DA ABNT.", "UNIDADE", "333903026", "MATERIAL ELÉTRICO E ELETRÔNICO", "", 4, "NBR 14136 plug; electrical plug", 0, 1, 0, 1, 5],
+  ["333903026_13", "152314-1", "PLUG MACHO DE 10A 2P+T.", "UNIDADE", "333903026", "MATERIAL ELÉTRICO E ELETRÔNICO", "", 38, "NBR 14136 plug; electrical plug", 0, 3, 0, 1, 40],
+  ["333903026_15", "216441-1", "RESISTENCIA PARA CHUVEIRO -127V", "UNIDADE", "333903026", "MATERIAL ELÉTRICO E ELETRÔNICO", "", 44, "electric shower heating element; heating element", 0, 3, 0, 0, 40],
+  ["333903026_16", "266034-1", "RESISTENCIA PARA CHUVEIRO CORONA 220V", "UNIDADE", "333903026", "MATERIAL ELÉTRICO E ELETRÔNICO", "", 39, "electric shower heating element; heating element", 0, 3, 0, 0, 39],
+  ["333903028_0", "194601-1", "BONE AMERICANO EM BRIM AZUL ROYAL", "UNIDADE", "333903028", "MATERIAL DE PROTEÇÃO E SEGURANÇA", "", 1, "blue baseball cap; baseball cap", 0, 1, 0, 1, 1],
+  ["333903028_1", "100770-2", "BOTA TATICA; MATERIAL DO CABEDAL: COURO BOVINO HIDROFUGADO; COR: PRETA; COMPRIMENTO DO CANO: 21 CM; TAMANHO: DO 37 AO 44; SOLADO: ANTIDERRAPANTE, MA", "PAR", "333903028", "MATERIAL DE PROTEÇÃO E SEGURANÇA", "", 5, "black combat boots; combat boots", 0, 2, 0, 0, 46],
+  ["333903028_2", "266773-1", "CADEADO COMUM; MATERIAL CORPO: LATAO MACICO", "UNIDADE", "333903028", "MATERIAL DE PROTEÇÃO E SEGURANÇA", "", 1, "brass padlock; padlock", 0, 1, 0, 1, 4],
+  ["333903028_3", "245494-1", "MASCARA (MODELO 3D) DE USO INDIVIDUAL, LAVAVEL COM TRIPLA CAMADA DE TECIDO, NA COR PRETA, COM ELASTICO PARA PRENDER NO ROSTO E LOGOMARCA DO ORGAO EM SILKSCREEN.", "UNIDADE", "333903028", "MATERIAL DE PROTEÇÃO E SEGURANÇA", "", 6, "black cloth face mask; cloth face mask", 0, 3, 0, 0, 12],
+  ["333903028_4", "167269-1", "MASCARA TIPO RESPIRADOR PFF2, MASCARA N95", "UNIDADE", "333903028", "MATERIAL DE PROTEÇÃO E SEGURANÇA", "", 254, "N95 mask; N95 respirator", 0, 4, 0, 0, 259],
+  ["333903028_5", "11743-1", "MASCARA-RESPIRADOR/PURIFICADOR DE AR SEMI FACIAL", "UNIDADE", "333903028", "MATERIAL DE PROTEÇÃO E SEGURANÇA", "", 65, "half face respirator; respirator mask", 0, 4, 0, 0, 79],
+  ["333903028_6", "266774-1", "CADEADO TETRA; MATERIAL CORPO: LATAO MACICO; LARGURA: ENTRE 50 E 53 MM", "UNIDADE", "333903028", "MATERIAL DE PROTEÇÃO E SEGURANÇA", "", 1, "brass padlock; padlock", 0, 1, 0, 1, 1],
+  ["333903028_7", "274332-1", "PROTETOR/BLOQUEADOR SOLAR; PROTECAO: RAIOS UVA/UVB; FATOR DE PROTECAO SOLAR 60; APRESENTACAO: LOCAO CREMOSA; VALIDADE: 12 MESES, ACONDICIONAMENTO: FRA", "UNIDADE", "333903028", "MATERIAL DE PROTEÇÃO E SEGURANÇA", "", 433, "sunscreen bottle; sunscreen", 0, 4, 0, 0, 458],
+  ["333903048_0", "0289346-1", "TELEFONE SEM FIO - ALCANCE: 300 M; COM IDENTIFICADOR DE CHAMADAS", "UNIDADE", "333903048", "BENS MÓVEIS NÃO ATIVÁVEIS", "", 53, "cordless phone; cordless telephone", 1, 1, 0, 0, 35],
+  ["333903048_1", "243067-1", "TERMOMETRO CLINICO INFRAVERMELHO SEM CONTATO", "UNIDADE", "333903048", "BENS MÓVEIS NÃO ATIVÁVEIS", "", 0, "infrared thermometer; forehead thermometer", 0, 1, 0, 0, 1],
+  ["333903026_17", "132585-1W", "LÂMPADA A-60 LED 15 W BIVOLT BRANCA FRIA", "UNIDADE", "333903026", "MATERIAL ELÉTRICO E ELETRÔNICO", "", 986, "LÂMPADA A-60 LED 15 W BIVOLT BRANCA FRIA", 0, 10, 0, 0, 986],
+  ["333903026_18", "132583-11", "LAMPADA TUBULAR T8; TIPO: LED; POTENCIA: 18W", "UNIDADE", "333903026", "MATERIAL ELÉTRICO E ELETRÔNICO", "", 1125, "LAMPADA TUBULAR T8; TIPO: LED; POTENCIA: 18W", 0, 10, 0, 0, 1125],
+  ["333903026_19", "ALM-001", "RESISTÊNCIA PARA CHUVEIRO 127V /5500 - 3 TEMPERATURAS", "UNIDADE", "333903026", "MATERIAL ELÉTRICO E ELETRÔNICO", "", 36, "RESISTÊNCIA PARA CHUVEIRO 127V /5500 - 3 TEMPERATURAS", 0, 3, 0, 0, 36],
+  ["333903016_79", "ALM-002", "GRAMPEADOR GP 104 - ATÉ 110 FLS.", "UNIDADE", "333903016", "MATERIAL DE EXPEDIENTE", "", 2, "GRAMPEADOR GP 104 - ATÉ 110 FLS.", 0, 1, 0, 1, 2],
+  ["333903007_2", "35208-2", "GRAMPO PARA GRAMPEADOR 9/14 - 5000 UNID.", "CAIXA", "333903007", "GÊNEROS DE ALIMENTAÇÃO", "", 1, "GRAMPO PARA GRAMPEADOR 9/14 - 5000 UNID.", 0, 1, 0, 1, 1],
+  ["333903016_80", "11760-1", "GRAMPO P/ GRAMPEADOR TAMANHO 23/8 - 1000 UN.", "CAIXA", "333903016", "MATERIAL DE EXPEDIENTE", "", 2, "GRAMPO P/ GRAMPEADOR TAMANHO 23/8 - 1000 UN.", 0, 1, 0, 1, 2],
+  ["333903016_81", "ALM-003", "COLA BRANCA LÍQUIDA ESCOLAR, NÃO TÓXICA", "UNIDADE", "333903016", "MATERIAL DE EXPEDIENTE", "", 122, "COLA BRANCA LÍQUIDA ESCOLAR, NÃO TÓXICA", 0, 10, 0, 0, 122],
+  ["333903016_82", "76245-2", "CADERNO ESCOLAR; MODELO: 1/4; FECHAMENTO: BROCHURA HORIZONTAL; CAPA: DURA; TAMANHO: ALTURA 140 MM, LARGURA 200 MM; ACABAMENTO DA CAPA: LISO ; DIVISAO", "UNIDADE", "333903016", "MATERIAL DE EXPEDIENTE", "", 114, "CADERNO ESCOLAR; MODELO: 1/4; FECHAMENTO: BROCHURA HORIZONTAL; CAPA: DURA; TAMANHO: ALTURA 140 MM, LARGURA 200 MM; ACABAMENTO DA CAPA: LISO ; DIVISAO", 0, 10, 0, 0, 114],
+  ["333903016_83", "425256-1", "PRANCHETA PORTÁTIL, MATERIAL:EUCATEX, COMPRIMENTO:360 MM, LARGURA:240 MM, ESPESSURA:3 MM, CARACTERÍSTICAS ADICIO", "UNIDADE", "333903016", "MATERIAL DE EXPEDIENTE", "", 23, "PRANCHETA PORTÁTIL, MATERIAL:EUCATEX, COMPRIMENTO:360 MM, LARGURA:240 MM, ESPESSURA:3 MM, CARACTERÍSTICAS ADICIO", 0, 1, 0, 0, 23],
+  ["333903016_84", "ALM-004", "LIVRO ATAS  SEM MARGEM  200 FOLHAS - PRETO", "UNIDADE", "333903016", "MATERIAL DE EXPEDIENTE", "", 2, "LIVRO ATAS  SEM MARGEM  200 FOLHAS - PRETO", 0, 3, 0, 0, 2],
+  ["333903016_85", "ALM-005", "ÍNDICE TELEFÔNICO - 50 FLS", "UNIDADE", "333903016", "MATERIAL DE EXPEDIENTE", "", 3, "ÍNDICE TELEFÔNICO - 50 FLS", 0, 3, 0, 0, 3],
+  ["333903016_86", "ALM-006", "ALMOFADA PARA CARIMBO - COR AZUL", "UNIDADE", "333903016", "MATERIAL DE EXPEDIENTE", "", 1, "ALMOFADA PARA CARIMBO - COR AZUL", 0, 1, 0, 1, 1],
+  ["333903016_87", "ALM-007", "MOLHA DEDOS", "UNIDADE", "333903016", "MATERIAL DE EXPEDIENTE", "", 0, "MOLHA DEDOS", 0, 3, 0, 0, 0],
+  ["333903016_88", "337770-1", "PORTA-LÁPIS/CLIPE/LEMBRETE, MATERIAL:ACRÍLICO, COR:INCOLOR, COMPRIMENTO:230 MM, LARGURA:80 MM", "UNIDADE", "333903016", "MATERIAL DE EXPEDIENTE", "", 0, "PORTA-LÁPIS/CLIPE/LEMBRETE, MATERIAL:ACRÍLICO, COR:INCOLOR, COMPRIMENTO:230 MM, LARGURA:80 MM", 0, 10, 0, 0, 0],
+  ["333903016_89", "ALM-008", "BLOCO AUTO ADESIVO - 3M - 76MM X 102MM", "UNIDADE", "333903016", "MATERIAL DE EXPEDIENTE", "", 0, "BLOCO AUTO ADESIVO - 3M - 76MM X 102MM", 0, 10, 0, 0, 0],
+  ["333903016_90", "ALM-009", "BLOCO DE ANOTAÇÕES - 4 BLOCOS", "UNIDADE", "333903016", "MATERIAL DE EXPEDIENTE", "", 0, "BLOCO DE ANOTAÇÕES - 4 BLOCOS", 0, 10, 0, 0, 0],
+  ["333903028_8", "ALM-010", "CAPACETE DE SEGURANÇA ULTRA  MASTER BRANCO COM CARNEIRA", "UNIDADE", "333903028", "MATERIAL DE PROTEÇÃO E SEGURANÇA", "", 7, "CAPACETE DE SEGURANÇA ULTRA  MASTER BRANCO COM CARNEIRA", 0, 2, 0, 0, 7],
+  ["333903016_91", "407141-1", "FITA ADESIVA, MATERIAL:PLÁSTICO, LARGURA:48 MM, COMPRIMENTO:50 M, COR:INCOLOR", "UNIDADE", "333903016", "MATERIAL DE EXPEDIENTE", "", 15, "FITA ADESIVA, MATERIAL:PLÁSTICO, LARGURA:48 MM, COMPRIMENTO:50 M, COR:INCOLOR", 0, 10, 0, 0, 15],
+  ["333903016_92", "424510-1", "FITA ADESIVA, MATERIAL:POLIPROPILENO, LARGURA:45 MM, COMPRIMENTO:45 M, COR:MARROM", "UNIDADE", "333903016", "MATERIAL DE EXPEDIENTE", "", 138, "FITA ADESIVA, MATERIAL:POLIPROPILENO, LARGURA:45 MM, COMPRIMENTO:45 M, COR:MARROM", 0, 10, 0, 0, 138],
+  ["333903016_93", "459366-1", "ENVELOPE, MATERIAL:OFFSET, MODELO:SACO PARA CD, TAMANHO (C X L):126 X 126 MM, COR:BRANCO, GRAMATURA:90 G/M2, CAIXA C/ 250 UNIDADES", "CAIXA", "333903016", "MATERIAL DE EXPEDIENTE", "", 1989, "ENVELOPE, MATERIAL:OFFSET, MODELO:SACO PARA CD, TAMANHO (C X L):126 X 126 MM, COR:BRANCO, GRAMATURA:90 G/M2, CAIXA C/ 250 UNIDADES", 0, 10, 0, 0, 1989],
+  ["333903016_94", "392220-1", "REFIL TINTA, MATERIAL:TINTA, COR:AZUL, CAPACIDADE:5,50 ML, APLICAÇÃO:PINCEL QUADRO BRANCO", "UNIDADE", "333903016", "MATERIAL DE EXPEDIENTE", "", 53, "REFIL TINTA, MATERIAL:TINTA, COR:AZUL, CAPACIDADE:5,50 ML, APLICAÇÃO:PINCEL QUADRO BRANCO", 0, 10, 0, 0, 53],
+  ["333903016_95", "31244-1", "CAPA DE PROCESSO SIMPLES AMARELA", "UNIDADE", "333903016", "MATERIAL DE EXPEDIENTE", "", 49, "CAPA DE PROCESSO SIMPLES AMARELA", 0, 3, 0, 0, 49],
+  ["333903016_96", "ALM-011", "BOBINA PARA MÁQUINA DE CALCLA TAMANHO", "UNIDADE", "333903016", "MATERIAL DE EXPEDIENTE", "", 99, "BOBINA PARA MÁQUINA DE CALCLA TAMANHO", 0, 3, 0, 0, 99]
 ];
 
-/* Catálogo GOV ES (BrSupply) – materiais ainda não existentes na lista. Sem código do fornecedor, NCM ou preço.
-   Colunas: id, código interno, descrição, unidade, natureza, nome da natureza, conta, quantidade inicial, termo de busca, imagem (arquivo imagens.js). */
+/* Catálogo GOV ES (BrSupply) – 118 materiais com código interno CAT-001 a CAT-118 (o código vira AV-… em padronizarCodigosAV).
+   Colunas: id, código interno, descrição, unidade, natureza, nome da natureza, conta, quantidade, termo de busca, imagem (imagens.js),
+   limite por pedido, estoque mínimo, oculto (1 = não visível), indisponível (1 = ligado pelo gestor). */
 const CATALOGO_ADICIONAL = [
-  ["CAT_001", "CAT-001", "SACO PARA LIXO ALTA RESIST UP BAG ABNT PRETO 30L 50UN", "PACOTE 50 UNIDADES", "333903022", "MATERIAL DE LIMPEZA E PRODUÇÃO DE HIGIENIZAÇÃO", "", 0, "Saco para Lixo Alta Resist Up Bag ABNT Preto 30L 50UN", "cat:img001"],
-  ["CAT_002", "CAT-002", "SACO PARA LIXO ALTA RESIST UP BAG ABNT PRETO 50L 50UN", "PACOTE 50 UNIDADES", "333903022", "MATERIAL DE LIMPEZA E PRODUÇÃO DE HIGIENIZAÇÃO", "", 0, "Saco para Lixo Alta Resist Up Bag ABNT Preto 50L 50UN", "cat:img002"],
-  ["CAT_003", "CAT-003", "GUARDANAPO FOLHA SIMPLES KITCHEN 22,7X22,8CM 50UN", "PACOTE 50 UNIDADES", "333903021", "MATERIAL DE COPA E COZINHA", "", 0, "Guardanapo Folha Simples Kitchen 22,7x22,8cm 50UN", "cat:img005"],
-  ["CAT_004", "CAT-004", "SACO PARA LIXO FORTE UP BAG PRETO 110L 50UN", "PACOTE 50 UNIDADES", "333903022", "MATERIAL DE LIMPEZA E PRODUÇÃO DE HIGIENIZAÇÃO", "", 0, "Saco para Lixo Forte Up Bag Preto 110L 50UN", "cat:img006"],
-  ["CAT_005", "CAT-005", "JARRA GRADUADA SANREMO TRANSPARENTE 1L", "UNIDADE", "333903021", "MATERIAL DE COPA E COZINHA", "", 0, "Jarra Graduada Sanremo Transparente 1L", "cat:img007"],
-  ["CAT_006", "CAT-006", "GARRAFA TÉRMICA THERM/WELLPRO INQUEBRÁVEL INOX 1,9L", "UNIDADE", "333903021", "MATERIAL DE COPA E COZINHA", "", 0, "Garrafa Térmica Therm/WellPro Inquebrável Inox 1,9L", "cat:img008"],
-  ["CAT_007", "CAT-007", "PAPEL TOALHA KITCHEN MULTIUSO 2UN", "PACOTE 2 UNIDADES", "333903021", "MATERIAL DE COPA E COZINHA", "", 0, "Papel Toalha Kitchen Multiuso 2UN", "cat:img009"],
-  ["CAT_008", "CAT-008", "COPO CAIRO LONG DRINK 350ML LUVA C/6UN", "CAIXA 6 UNIDADES", "333903021", "MATERIAL DE COPA E COZINHA", "", 0, "Copo Cairo Long Drink 350ml Luva c/6UN", "cat:img010"],
-  ["CAT_009", "CAT-009", "XÍCARA DE CAPPUCCINO 200ML COM PIRES 16CM BRANCO CX 12UN", "CAIXA 12 UNIDADES", "333903021", "MATERIAL DE COPA E COZINHA", "", 0, "Xícara de Cappuccino 200ml com Pires 16cm Branco CX 12UN", "cat:img011"],
-  ["CAT_010", "CAT-010", "XÍCARA DE CAFÉ ESPRESSO 80ML COM PIRES BRANCO CX 12UN", "CAIXA 12 UNIDADES", "333903021", "MATERIAL DE COPA E COZINHA", "", 0, "Xícara de Café Espresso 80ml com Pires Branco CX 12UN", "cat:img012"],
-  ["CAT_011", "CAT-011", "GARRAFA TÉRMICA RUBI PRETA 1L", "UNIDADE", "333903021", "MATERIAL DE COPA E COZINHA", "", 0, "Garrafa Térmica Rubi Preta 1L", "cat:img013"],
-  ["CAT_012", "CAT-012", "SACO PARA LIXO ALTA RESISTENCIA UP BAG PRETO 60L 100UN", "PACOTE 100 UNIDADES", "333903022", "MATERIAL DE LIMPEZA E PRODUÇÃO DE HIGIENIZAÇÃO", "", 0, "Saco para Lixo Alta Resistencia Up Bag Preto 60L 100UN", "cat:img014"],
-  ["CAT_013", "CAT-013", "LUVA LÁTEX MEDIX DESCARTÁVEL COM PÓ GG CX 100UN", "CAIXA 100 UNIDADES", "333903028", "MATERIAL DE PROTEÇÃO E SEGURANÇA", "", 0, "Luva Látex Medix Descartável com Pó GG CX 100UN", "cat:img015"],
-  ["CAT_014", "CAT-014", "LUVA LÁTEX MEDIX DESCARTÁVEL COM PÓ M CX 100UN", "CAIXA 100 UNIDADES", "333903028", "MATERIAL DE PROTEÇÃO E SEGURANÇA", "", 0, "Luva Látex Medix Descartável com Pó M CX 100UN", "cat:img016"],
-  ["CAT_015", "CAT-015", "LUVA LÁTEX MEDIX DESCARTÁVEL COM PÓ G CX 100UN", "CAIXA 100 UNIDADES", "333903028", "MATERIAL DE PROTEÇÃO E SEGURANÇA", "", 0, "Luva Látex Medix Descartável com Pó G CX 100UN", "cat:img017"],
-  ["CAT_016", "CAT-016", "LUVA LÁTEX MEDIX DESCARTÁVEL COM PÓ P CX 100UN", "CAIXA 100 UNIDADES", "333903028", "MATERIAL DE PROTEÇÃO E SEGURANÇA", "", 0, "Luva Látex Medix Descartável com Pó P CX 100UN", "cat:img018"],
-  ["CAT_017", "CAT-017", "FITA CORRETIVA BRANCA CFT1002 5MM X 6M", "UNIDADE", "333903016", "MATERIAL DE EXPEDIENTE", "", 0, "Fita Corretiva Branca CFT1002 5mm x 6M", "cat:img019"],
-  ["CAT_018", "CAT-018", "CADERNO ESPIRAL CAPA DURA GO OFFICE 200X275MM 96FLS", "UNIDADE", "333903016", "MATERIAL DE EXPEDIENTE", "", 0, "Caderno Espiral Capa Dura Go Office 200x275mm 96fls", "cat:img020"],
-  ["CAT_019", "CAT-019", "CANETA MARCA TEXTO GO OFFICE AMARELA", "UNIDADE", "333903016", "MATERIAL DE EXPEDIENTE", "", 0, "Caneta Marca Texto Go Office Amarela", "cat:img022"],
-  ["CAT_020", "CAT-020", "CANETA MARCA TEXTO GO OFFICE VERDE", "UNIDADE", "333903016", "MATERIAL DE EXPEDIENTE", "", 0, "Caneta Marca Texto Go Office Verde", "cat:img023"],
-  ["CAT_021", "CAT-021", "CANETA MARCA TEXTO GO OFFICE ROSA", "UNIDADE", "333903016", "MATERIAL DE EXPEDIENTE", "", 0, "Caneta Marca Texto Go Office Rosa", "cat:img024"],
-  ["CAT_022", "CAT-022", "MARCADOR PARA QUADRO BRANCO GO OFFICE AZUL RECARREGÁVEL", "UNIDADE", "333903016", "MATERIAL DE EXPEDIENTE", "", 0, "Marcador para Quadro Branco Go Office Azul Recarregável", "cat:img026"],
-  ["CAT_023", "CAT-023", "MARCADOR PARA QUADRO BRANCO GO OFFICE PRETO RECARREGÁVEL", "UNIDADE", "333903016", "MATERIAL DE EXPEDIENTE", "", 0, "Marcador para Quadro Branco Go Office Preto Recarregável", "cat:img027"],
-  ["CAT_024", "CAT-024", "MARCADOR PARA QUADRO BRANCO GO OFFICE VERMELHO RECARREGÁVEL", "UNIDADE", "333903016", "MATERIAL DE EXPEDIENTE", "", 0, "Marcador para Quadro Branco Go Office Vermelho Recarregável", "cat:img028"],
-  ["CAT_025", "CAT-025", "MARCADOR PARA QUADRO BRANCO GO OFFICE VERDE RECARREGÁVEL", "UNIDADE", "333903016", "MATERIAL DE EXPEDIENTE", "", 0, "Marcador para Quadro Branco Go Office Verde Recarregável", "cat:img029"],
-  ["CAT_026", "CAT-026", "GRAMPO GO OFFICE 26/6 GALVANIZADO CX 5.000UN", "CAIXA 5.000 UNIDADES", "333903016", "MATERIAL DE EXPEDIENTE", "", 0, "Grampo Go Office 26/6 Galvanizado CX 5.000UN", "cat:img032"],
-  ["CAT_027", "CAT-027", "PERCEVEJOS LATONADOS GO OFFICE 10MM CX 100UN", "CAIXA 100 UNIDADES", "333903016", "MATERIAL DE EXPEDIENTE", "", 0, "Percevejos Latonados Go Office 10mm CX 100UN", "cat:img033"],
-  ["CAT_028", "CAT-028", "PRENDEDOR DE PAPEL GO OFFICE PRETO 25MM CX 12UN", "CAIXA 12 UNIDADES", "333903016", "MATERIAL DE EXPEDIENTE", "", 0, "Prendedor de Papel Go Office Preto 25mm CX 12UN", "cat:img034"],
-  ["CAT_029", "CAT-029", "PRENDEDOR DE PAPEL GO OFFICE PRETO 51MM CX 12UN", "CAIXA 12 UNIDADES", "333903016", "MATERIAL DE EXPEDIENTE", "", 0, "Prendedor de Papel Go Office Preto 51mm CX 12UN", "cat:img035"],
-  ["CAT_030", "CAT-030", "FITA CREPE SOOPER (GO OFFICE) 18MMX50M PCT 6UN", "PACOTE 6 UNIDADES", "333903016", "MATERIAL DE EXPEDIENTE", "", 0, "Fita Crepe Sooper (Go Office) 18mmx50m PCT 6UN", "cat:img036"],
-  ["CAT_031", "CAT-031", "CADERNO 1/4 COSTURADO CAPA DURA CREDEAL AZUL 140X202MM 96FLS", "UNIDADE", "333903016", "MATERIAL DE EXPEDIENTE", "", 0, "Caderno 1/4 Costurado Capa Dura Credeal Azul 140X202mm 96fls", "cat:img038"],
-  ["CAT_032", "CAT-032", "TESOURA GO OFFICE 21CM USO GERAL", "UNIDADE", "333903016", "MATERIAL DE EXPEDIENTE", "", 0, "Tesoura Go Office 21cm Uso Geral", "cat:img040"],
-  ["CAT_033", "CAT-033", "BORRACHA BRANCA COM CINTA PLÁSTICA GO OFFICE", "UNIDADE", "333903016", "MATERIAL DE EXPEDIENTE", "", 0, "Borracha Branca com Cinta Plástica Go Office", "cat:img042"],
-  ["CAT_034", "CAT-034", "COLA LÍQUIDA BRANCA 90G GO OFFICE", "UNIDADE", "333903016", "MATERIAL DE EXPEDIENTE", "", 0, "Cola Líquida Branca 90g Go Office", "cat:img043"],
-  ["CAT_035", "CAT-035", "BLOCO ADESIVO GO OFFICE 38X50MM AMARELO 4UN", "PACOTE 4 UNIDADES", "333903016", "MATERIAL DE EXPEDIENTE", "", 0, "Bloco Adesivo Go Office 38x50mm Amarelo 4UN", "cat:img048"],
-  ["CAT_036", "CAT-036", "BLOCO ADESIVO GO OFFICE 38X50MM NEON 4UN", "PACOTE 4 UNIDADES", "333903016", "MATERIAL DE EXPEDIENTE", "", 0, "Bloco Adesivo Go Office 38x50mm Neon 4UN", "cat:img049"],
-  ["CAT_037", "CAT-037", "FITA ADESIVA SOOPER (GO OFFICE) TRANSPARENTE 12MMX50M 6UN", "PACOTE 6 UNIDADES", "333903016", "MATERIAL DE EXPEDIENTE", "", 0, "Fita Adesiva Sooper (Go Office) Transparente 12mmx50m 6UN", "cat:img051"],
-  ["CAT_038", "CAT-038", "FITA ADESIVA SOOPER/GO OFFICE TRANSPARENTE 48MMX50M 4UN", "PACOTE 4 UNIDADES", "333903016", "MATERIAL DE EXPEDIENTE", "", 0, "Fita Adesiva Sooper/Go Office Transparente 48mmx50m 4UN", "cat:img052"],
-  ["CAT_039", "CAT-039", "CLIPS GALVANIZADO GO OFFICE 2/0 FIO 1,00MM TRAD. CX 100UN", "CAIXA 100 UNIDADES", "333903016", "MATERIAL DE EXPEDIENTE", "", 0, "Clips Galvanizado Go Office 2/0 Fio 1,00mm Trad. CX 100UN", "cat:img053"],
-  ["CAT_040", "CAT-040", "ESTILETE PLÁSTICO GO OFFICE 18MM LÂMINA LARGA", "UNIDADE", "333903016", "MATERIAL DE EXPEDIENTE", "", 0, "Estilete Plástico Go Office 18mm Lâmina Larga", "cat:img054"],
-  ["CAT_041", "CAT-041", "BLOCO ADESIVO GO OFFICE 75X100MM AMARELO", "UNIDADE", "333903016", "MATERIAL DE EXPEDIENTE", "", 0, "Bloco Adesivo Go Office 75x100mm Amarelo", "cat:img055"],
-  ["CAT_042", "CAT-042", "GRAMPEADOR METÁLICO GO OFFICE MÉDIO", "UNIDADE", "333903016", "MATERIAL DE EXPEDIENTE", "", 0, "Grampeador Metálico Go Office Médio", "cat:img056"],
-  ["CAT_043", "CAT-043", "CALCULADORA DE MESA GO OFFICE 12 DÍGITOS", "UNIDADE", "333903016", "MATERIAL DE EXPEDIENTE", "", 0, "Calculadora de Mesa Go Office 12 dígitos", "cat:img057"],
-  ["CAT_044", "CAT-044", "CLIPS GALVANIZADO GO OFFICE 4/0 FIO 1,00MM LEVE CX 50UN", "CAIXA 50 UNIDADES", "333903016", "MATERIAL DE EXPEDIENTE", "", 0, "Clips Galvanizado Go Office 4/0 Fio 1,00mm Leve CX 50UN", "cat:img058"],
-  ["CAT_045", "CAT-045", "ARQUIVO MORTO GO OFFICE 392X185X300MM BRANCO 10UN", "PACOTE 10 UNIDADES", "333903016", "MATERIAL DE EXPEDIENTE", "", 0, "Arquivo Morto Go Office 392x185x300mm Branco 10UN", "cat:img059"],
-  ["CAT_046", "CAT-046", "QUADRO BRANCO GO OFFICE SUPERFÍCIE U.V 120X90CM ALUMÍNIO", "UNIDADE", "333903016", "MATERIAL DE EXPEDIENTE", "", 0, "Quadro Branco Go Office Superfície U.V 120x90cm Alumínio", "cat:img060"],
-  ["CAT_047", "CAT-047", "QUADRO BRANCO GO OFFICE SUPERFÍCIE U.V 90X60CM ALUMÍNIO", "UNIDADE", "333903016", "MATERIAL DE EXPEDIENTE", "", 0, "Quadro Branco Go Office Superfície U.V 90x60cm Alumínio", "cat:img061"],
-  ["CAT_048", "CAT-048", "ARQUIVO MORTO GO OFFICE 360X130X250MM BRANCO 10UN", "PACOTE 10 UNIDADES", "333903016", "MATERIAL DE EXPEDIENTE", "", 0, "Arquivo Morto Go Office 360x130x250mm Branco 10UN", "cat:img063"],
-  ["CAT_049", "CAT-049", "PASTA ABA E ELÁSTICO GO OFFICE OFÍCIO 20MM CRISTAL", "UNIDADE", "333903016", "MATERIAL DE EXPEDIENTE", "", 0, "Pasta Aba e Elástico Go Office Ofício 20mm Cristal", "cat:img064"],
-  ["CAT_050", "CAT-050", "PASTA ABA E ELÁSTICO GO OFFICE OFÍCIO SEM LOMBO CRISTAL", "UNIDADE", "333903016", "MATERIAL DE EXPEDIENTE", "", 0, "Pasta Aba e Elástico Go Office Ofício sem Lombo Cristal", "cat:img065"],
-  ["CAT_051", "CAT-051", "PASTA AZ CHIES LE OFÍCIO CLASSIC PRETA REF 1062 C/1UN", "UNIDADE", "333903016", "MATERIAL DE EXPEDIENTE", "", 0, "Pasta AZ Chies LE Ofício Classic Preta Ref 1062 c/1UN", "cat:img068"],
-  ["CAT_052", "CAT-052", "PORTA CANETA TRIPLO CRISTAL", "UNIDADE", "333903016", "MATERIAL DE EXPEDIENTE", "", 0, "Porta Caneta Triplo Cristal", "cat:img069"],
-  ["CAT_053", "CAT-053", "CLIPS GALVANIZADO GO OFFICE 4/0 FIO 1,10MM CX 50UN", "CAIXA 50 UNIDADES", "333903016", "MATERIAL DE EXPEDIENTE", "", 0, "Clips Galvanizado Go Office 4/0 Fio 1,10mm CX 50UN", "cat:img070"],
-  ["CAT_054", "CAT-054", "CANETA ESFEROGRÁFICA COMPACTOR ECONOMIC 1.0MM AZUL", "UNIDADE", "333903016", "MATERIAL DE EXPEDIENTE", "", 0, "Caneta Esferográfica Compactor Economic 1.0mm Azul", "cat:img071"],
-  ["CAT_055", "CAT-055", "CANETA ESFEROGRÁFICA COMPACTOR ECONOMIC 1.0MM PRETA", "UNIDADE", "333903016", "MATERIAL DE EXPEDIENTE", "", 0, "Caneta Esferográfica Compactor Economic 1.0mm Preta", "cat:img072"],
-  ["CAT_056", "CAT-056", "CANETA ESFEROGRÁFICA COMPACTOR ECONOMIC 1.0MM VERMELHA", "UNIDADE", "333903016", "MATERIAL DE EXPEDIENTE", "", 0, "Caneta Esferográfica Compactor Economic 1.0mm Vermelha", "cat:img073"],
-  ["CAT_057", "CAT-057", "PASTA CATÁLOGO OFÍCIO ACP PRETA 0,06M COM VISOR 100 ENV.", "UNIDADE", "333903016", "MATERIAL DE EXPEDIENTE", "", 0, "Pasta Catálogo Ofício ACP Preta 0,06m com Visor 100 Env.", "cat:img075"],
-  ["CAT_058", "CAT-058", "ELÁSTICO DE BORRACHA PREMIER NO 18 PCT 120UN", "PACOTE 120 UNIDADES", "333903016", "MATERIAL DE EXPEDIENTE", "", 0, "Elástico de Borracha Premier No 18 PCT 120UN", "cat:img077"],
-  ["CAT_059", "CAT-059", "LIVRO ATA SD ANIMATIVA 196X295MM 100FLS", "UNIDADE", "333903016", "MATERIAL DE EXPEDIENTE", "", 0, "Livro Ata SD Animativa 196x295mm 100fls", "cat:img079"],
-  ["CAT_060", "CAT-060", "PERFURADOR GO OFFICE GO5867 30FLS", "UNIDADE", "333903016", "MATERIAL DE EXPEDIENTE", "", 0, "Perfurador Go Office GO5867 30fls", "cat:img080"],
-  ["CAT_061", "CAT-061", "BLOCO ADESIVO GO OFFICE 75X100MM LARANJA FLUOR", "UNIDADE", "333903016", "MATERIAL DE EXPEDIENTE", "", 0, "Bloco Adesivo Go Office 75x100mm Laranja Fluor", "cat:img081"],
-  ["CAT_062", "CAT-062", "BLOCO ADESIVO GO OFFICE 75X100MM ROSA PASTEL", "UNIDADE", "333903016", "MATERIAL DE EXPEDIENTE", "", 0, "Bloco Adesivo Go Office 75x100mm Rosa Pastel", "cat:img082"],
-  ["CAT_063", "CAT-063", "BLOCO ADESIVO GO OFFICE 75X100MM AZUL PASTEL", "UNIDADE", "333903016", "MATERIAL DE EXPEDIENTE", "", 0, "Bloco Adesivo Go Office 75x100mm Azul Pastel", "cat:img083"],
-  ["CAT_064", "CAT-064", "PASTA AZ CHIES LE OFÍCIO LINHA ECONOMIC", "UNIDADE", "333903016", "MATERIAL DE EXPEDIENTE", "", 0, "Pasta AZ Chies LE Ofício Linha Economic", "cat:img088"],
-  ["CAT_065", "CAT-065", "PAPEL VERGÊ OFF PAPER A4 180G BRANCO PCT 50FLS", "PACOTE 50 FOLHAS", "333903016", "MATERIAL DE EXPEDIENTE", "", 0, "Papel Vergê Off Paper A4 180g Branco PCT 50fls", "cat:img090"],
-  ["CAT_066", "CAT-066", "BATERIA ALCALINA GO TECH 9V 6LR61", "UNIDADE", "333903026", "MATERIAL ELÉTRICO E ELETRÔNICO", "", 0, "Bateria Alcalina Go Tech 9V 6LR61", "cat:img091"],
-  ["CAT_067", "CAT-067", "BATERIA DE LÍTIO GO TECH CR2032 3V MOEDA 5UN", "PACOTE 5 UNIDADES", "333903026", "MATERIAL ELÉTRICO E ELETRÔNICO", "", 0, "Bateria de Lítio Go Tech CR2032 3V Moeda 5UN", "cat:img094"],
-  ["CAT_068", "CAT-068", "CARREGADOR DE PILHAS AA/AAA/9V FLEX FX-C16-4P BIVOLT C/4PAA", "UNIDADE", "333903026", "MATERIAL ELÉTRICO E ELETRÔNICO", "", 0, "Carregador de Pilhas AA/AAA/9V Flex FX-C16-4P Bivolt C/4PAA", "cat:img095"],
-  ["CAT_069", "CAT-069", "PILHA RECARREGÁVEL AA 2900MAH FLEX FX-AA29B2 2UN", "PACOTE 2 UNIDADES", "333903026", "MATERIAL ELÉTRICO E ELETRÔNICO", "", 0, "Pilha Recarregável AA 2900Mah Flex FX-AA29B2 2UN", "cat:img096"],
-  ["CAT_070", "CAT-070", "CAFÉ EM PÓ PACAEMBU SUPERIOR VÁCUO 500G", "UNIDADE", "333903007", "GÊNEROS DE ALIMENTAÇÃO", "", 0, "Café em Pó Pacaembu Superior Vácuo 500g", "cat:img098"],
-  ["CAT_071", "CAT-071", "FIBRA PERFECT PRO LIMPEZA PESADA VERDE PCT 10UN", "PACOTE 10 UNIDADES", "333903022", "MATERIAL DE LIMPEZA E PRODUÇÃO DE HIGIENIZAÇÃO", "", 0, "Fibra Perfect Pro Limpeza Pesada Verde PCT 10UN", "cat:img100"],
-  ["CAT_072", "CAT-072", "LIXEIRA PLÁSTICA BRANCA COM PEDAL WITE 15 LITROS", "UNIDADE", "333903022", "MATERIAL DE LIMPEZA E PRODUÇÃO DE HIGIENIZAÇÃO", "", 0, "Lixeira Plástica Branca com pedal Wite 15 litros", "cat:img101"],
-  ["CAT_073", "CAT-073", "ESPANADOR DE PÓ SINTÉTICO BETTANIN", "UNIDADE", "333903022", "MATERIAL DE LIMPEZA E PRODUÇÃO DE HIGIENIZAÇÃO", "", 0, "Espanador de Pó Sintético Bettanin", "cat:img102"],
-  ["CAT_074", "CAT-074", "BALDE PLÁSTICO SHANGRILA PRETO 15L", "UNIDADE", "333903022", "MATERIAL DE LIMPEZA E PRODUÇÃO DE HIGIENIZAÇÃO", "", 0, "Balde Plástico Shangrila Preto 15L", "cat:img103"],
-  ["CAT_075", "CAT-075", "BARBANTE DE ALGODÃO CRU N°6", "UNIDADE", "333903019", "MATERIAL DE ACONDICIONAMENTO E EMBALAGEM", "", 0, "Barbante de Algodão Cru N°6", "cat:img104"],
-  ["CAT_076", "CAT-076", "PÁ DE LIXO COM CABO 80CM SANCHES", "UNIDADE", "333903022", "MATERIAL DE LIMPEZA E PRODUÇÃO DE HIGIENIZAÇÃO", "", 0, "Pá de Lixo com Cabo 80cm Sanches", "cat:img105"],
-  ["CAT_077", "CAT-077", "RODO ALUMÍNIO SANCHES 100CM COM CABO 1,30M", "UNIDADE", "333903022", "MATERIAL DE LIMPEZA E PRODUÇÃO DE HIGIENIZAÇÃO", "", 0, "Rodo Alumínio Sanches 100cm com Cabo 1,30m", "cat:img106"],
-  ["CAT_078", "CAT-078", "FLANELA EVERCLEAN (PROFI) 0,28X0,38M BRANCA PCT 6UN", "PACOTE 6 UNIDADES", "333903022", "MATERIAL DE LIMPEZA E PRODUÇÃO DE HIGIENIZAÇÃO", "", 0, "Flanela Everclean (Profi) 0,28x0,38m Branca PCT 6UN", "cat:img107"],
-  ["CAT_079", "CAT-079", "DISCO POLIDOR BETTANIN AMARELO 410MM", "UNIDADE", "333903022", "MATERIAL DE LIMPEZA E PRODUÇÃO DE HIGIENIZAÇÃO", "", 0, "Disco Polidor Bettanin Amarelo 410mm", "cat:img108"],
-  ["CAT_080", "CAT-080", "DISCO POLIDOR BETTANIN AMARELO 510MM", "UNIDADE", "333903022", "MATERIAL DE LIMPEZA E PRODUÇÃO DE HIGIENIZAÇÃO", "", 0, "Disco Polidor Bettanin Amarelo 510mm", "cat:img109"],
-  ["CAT_081", "CAT-081", "ESCOVA USO GERAL BETTANIN", "UNIDADE", "333903022", "MATERIAL DE LIMPEZA E PRODUÇÃO DE HIGIENIZAÇÃO", "", 0, "Escova Uso Geral Bettanin", "cat:img110"],
-  ["CAT_082", "CAT-082", "LIXEIRA PLÁSTICA PRETO 15L", "UNIDADE", "333903022", "MATERIAL DE LIMPEZA E PRODUÇÃO DE HIGIENIZAÇÃO", "", 0, "Lixeira Plástica Preto 15L", "cat:img111"],
-  ["CAT_083", "CAT-083", "ESCOVA SANTA MARIA OVAL", "UNIDADE", "333903022", "MATERIAL DE LIMPEZA E PRODUÇÃO DE HIGIENIZAÇÃO", "", 0, "Escova Santa Maria Oval", "cat:img112"],
-  ["CAT_084", "CAT-084", "ESCOVA SANTA MARIA VASO SANITÁRIO COM SUPORTE", "UNIDADE", "333903022", "MATERIAL DE LIMPEZA E PRODUÇÃO DE HIGIENIZAÇÃO", "", 0, "Escova Santa Maria Vaso Sanitário com Suporte", "cat:img113"],
-  ["CAT_085", "CAT-085", "DESENTUPIDOR DE PIA SANTA MARIA", "UNIDADE", "333903022", "MATERIAL DE LIMPEZA E PRODUÇÃO DE HIGIENIZAÇÃO", "", 0, "Desentupidor de Pia Santa Maria", "cat:img114"],
-  ["CAT_086", "CAT-086", "DESENTUPIDOR DE VASO SANITÁRIO SANTA MARIA", "UNIDADE", "333903022", "MATERIAL DE LIMPEZA E PRODUÇÃO DE HIGIENIZAÇÃO", "", 0, "Desentupidor de Vaso Sanitário Santa Maria", "cat:img115"],
-  ["CAT_087", "CAT-087", "RODO PLÁSTICO SANTA MARIA 0,40M SEM CABO", "UNIDADE", "333903022", "MATERIAL DE LIMPEZA E PRODUÇÃO DE HIGIENIZAÇÃO", "", 0, "Rodo Plástico Santa Maria 0,40m sem Cabo", "cat:img116"],
-  ["CAT_088", "CAT-088", "RODO PLÁSTICO SANTA MARIA 0,60M SEM CABO", "UNIDADE", "333903022", "MATERIAL DE LIMPEZA E PRODUÇÃO DE HIGIENIZAÇÃO", "", 0, "Rodo Plástico Santa Maria 0,60m sem Cabo", "cat:img117"],
-  ["CAT_089", "CAT-089", "LÃ DE AÇO ASSOLAN PCT 8UN", "PACOTE 8 UNIDADES", "333903022", "MATERIAL DE LIMPEZA E PRODUÇÃO DE HIGIENIZAÇÃO", "", 0, "Lã de Aço Assolan PCT 8UN", "cat:img119"],
-  ["CAT_090", "CAT-090", "RODO LIMPA VIDROS PROFI 39 CM", "UNIDADE", "333903022", "MATERIAL DE LIMPEZA E PRODUÇÃO DE HIGIENIZAÇÃO", "", 0, "Rodo Limpa Vidros Profi 39 cm", "cat:img120"],
-  ["CAT_091", "CAT-091", "FITA ISOLANTE SCOTCH 3M 19MM X 10M PRETA", "UNIDADE", "333903026", "MATERIAL ELÉTRICO E ELETRÔNICO", "", 0, "Fita Isolante Scotch 3M 19mm x 10m Preta", "cat:img121"],
-  ["CAT_092", "CAT-092", "PANO DE CHÃO EVERCLEAN (PROFI) BR 140G 0,50X0,70M PCT 3UN", "PACOTE 3 UNIDADES", "333903022", "MATERIAL DE LIMPEZA E PRODUÇÃO DE HIGIENIZAÇÃO", "", 0, "Pano de Chão Everclean (Profi) BR 140g 0,50x0,70m PCT 3UN", "cat:img122"],
-  ["CAT_093", "CAT-093", "PAPEL TOALHA INTERF SOFTPAPER BASIC FS 24G CX 2.000UN", "CAIXA 2.000 UNIDADES", "333903022", "MATERIAL DE LIMPEZA E PRODUÇÃO DE HIGIENIZAÇÃO", "", 0, "Papel Toalha Interf Softpaper Basic FS 24g CX 2.000UN", "cat:img123"],
-  ["CAT_094", "CAT-094", "PAPEL HIGIÊNICO ROLO 250M SOFTPAPER VIP FD 28G CX 8UN", "CAIXA 8 UNIDADES", "333903022", "MATERIAL DE LIMPEZA E PRODUÇÃO DE HIGIENIZAÇÃO", "", 0, "Papel Higiênico Rolo 250m Softpaper Vip FD 28g CX 8UN", "cat:img124"],
-  ["CAT_095", "CAT-095", "DISPENSER SOFTPAPER TOALHA BOBINA ALAVANCA", "UNIDADE", "333903022", "MATERIAL DE LIMPEZA E PRODUÇÃO DE HIGIENIZAÇÃO", "", 0, "Dispenser Softpaper Toalha Bobina Alavanca", "cat:img125"],
-  ["CAT_096", "CAT-096", "DISPENSER SABONETE LÍQUIDO 800ML", "UNIDADE", "333903022", "MATERIAL DE LIMPEZA E PRODUÇÃO DE HIGIENIZAÇÃO", "", 0, "Dispenser Sabonete Líquido 800ml", "cat:img126"],
-  ["CAT_097", "CAT-097", "PAPEL TOALHA BOBINA 200M SOFTPAPER VIP FS 30G FD 6UN", "FARDO 6 UNIDADES", "333903022", "MATERIAL DE LIMPEZA E PRODUÇÃO DE HIGIENIZAÇÃO", "", 0, "Papel Toalha Bobina 200m Softpaper Vip FS 30g FD 6UN", "cat:img127"],
-  ["CAT_098", "CAT-098", "PAPEL HIGIÊNICO ELITE FOLHA DUPLA FD 4UN", "FARDO 4 UNIDADES", "333903022", "MATERIAL DE LIMPEZA E PRODUÇÃO DE HIGIENIZAÇÃO", "", 0, "Papel Higiênico Elite Folha Dupla FD 4UN", "cat:img128"],
-  ["CAT_099", "CAT-099", "SABÃO EM PÓ TIXAN YPÊ PRIMAVERA 4KG", "UNIDADE", "333903022", "MATERIAL DE LIMPEZA E PRODUÇÃO DE HIGIENIZAÇÃO", "", 0, "Sabão em Pó Tixan Ypê Primavera 4Kg", "cat:img129"],
-  ["CAT_100", "CAT-100", "SABÃO EM PÓ YPÊ PRIMAVERA 800G", "UNIDADE", "333903022", "MATERIAL DE LIMPEZA E PRODUÇÃO DE HIGIENIZAÇÃO", "", 0, "Sabão em Pó Ypê Primavera 800g", "cat:img130"],
-  ["CAT_101", "CAT-101", "DETERGENTE LAVA LOUÇAS ESFRELUX NEUTRO 500ML", "UNIDADE", "333903022", "MATERIAL DE LIMPEZA E PRODUÇÃO DE HIGIENIZAÇÃO", "", 0, "Detergente Lava Louças Esfrelux Neutro 500ml", "cat:img131"],
-  ["CAT_102", "CAT-102", "ÁLCOOL ISOPROPÍLICO 99,8% IMPLASTEC 1L", "UNIDADE", "333903022", "MATERIAL DE LIMPEZA E PRODUÇÃO DE HIGIENIZAÇÃO", "", 0, "Álcool Isopropílico 99,8% Implastec 1L", "cat:img132"],
-  ["CAT_103", "CAT-103", "SABONETE LIQUIDO AUDAX KLYNE ERVA DOCE VERDE 5L", "UNIDADE", "333903022", "MATERIAL DE LIMPEZA E PRODUÇÃO DE HIGIENIZAÇÃO", "", 0, "Sabonete Liquido Audax Klyne Erva Doce Verde 5L", "cat:img133"],
-  ["CAT_104", "CAT-104", "SABÃO EM BARRA YPÊ CÔCO 160G", "UNIDADE", "333903022", "MATERIAL DE LIMPEZA E PRODUÇÃO DE HIGIENIZAÇÃO", "", 0, "Sabão em Barra Ypê Côco 160g", "cat:img134"],
-  ["CAT_105", "CAT-105", "SABÃO EM BARRA YPÊ NEUTRO 160G", "UNIDADE", "333903022", "MATERIAL DE LIMPEZA E PRODUÇÃO DE HIGIENIZAÇÃO", "", 0, "Sabão em Barra Ypê Neutro 160g", "cat:img135"],
-  ["CAT_106", "CAT-106", "LIMPA VIDROS FACILITA 500ML", "UNIDADE", "333903022", "MATERIAL DE LIMPEZA E PRODUÇÃO DE HIGIENIZAÇÃO", "", 0, "Limpa Vidros Facilita 500ml", "cat:img136"],
-  ["CAT_107", "CAT-107", "LIMPADOR MULTIUSO AUDAX FACILITA TRADICIONAL 500ML", "UNIDADE", "333903022", "MATERIAL DE LIMPEZA E PRODUÇÃO DE HIGIENIZAÇÃO", "", 0, "Limpador Multiuso Audax Facilita Tradicional 500ml", "cat:img137"],
-  ["CAT_108", "CAT-108", "LUSTRA MÓVEIS AZULIM LAVANDA 200ML", "UNIDADE", "333903022", "MATERIAL DE LIMPEZA E PRODUÇÃO DE HIGIENIZAÇÃO", "", 0, "Lustra Móveis Azulim Lavanda 200ml", "cat:img138"],
-  ["CAT_109", "CAT-109", "ALCOOL GEL 70O PUMP ALL CLEAN 1L", "UNIDADE", "333903022", "MATERIAL DE LIMPEZA E PRODUÇÃO DE HIGIENIZAÇÃO", "", 0, "Alcool Gel 70o Pump All Clean 1L", "cat:img139"],
-  ["CAT_110", "CAT-110", "HIPOCLORITO DE SÓDIO 5% 108 POWER BBN 5L", "UNIDADE", "333903022", "MATERIAL DE LIMPEZA E PRODUÇÃO DE HIGIENIZAÇÃO", "", 0, "Hipoclorito de Sódio 5% 108 Power BBN 5L", "cat:img140"],
-  ["CAT_111", "CAT-111", "DESINFETANTE AUDAX FACILITA PINHO FRESH 2L", "UNIDADE", "333903022", "MATERIAL DE LIMPEZA E PRODUÇÃO DE HIGIENIZAÇÃO", "", 0, "Desinfetante Audax Facilita Pinho Fresh 2L", "cat:img141"],
-  ["CAT_112", "CAT-112", "DESODORIZADOR BOM AR CAMPOS DE LAVANDA 360ML", "UNIDADE", "333903022", "MATERIAL DE LIMPEZA E PRODUÇÃO DE HIGIENIZAÇÃO", "", 0, "Desodorizador Bom Ar Campos de Lavanda 360ml", "cat:img142"],
-  ["CAT_113", "CAT-113", "CERA ACRÍLICA AUDAX BUTTERFLY 2EM1 5L", "UNIDADE", "333903022", "MATERIAL DE LIMPEZA E PRODUÇÃO DE HIGIENIZAÇÃO", "", 0, "Cera Acrílica Audax Butterfly 2em1 5L", "cat:img143"],
-  ["CAT_114", "CAT-114", "ÁGUA SANITÁRIA YPÊ 1L", "UNIDADE", "333903022", "MATERIAL DE LIMPEZA E PRODUÇÃO DE HIGIENIZAÇÃO", "", 0, "Água Sanitária Ypê 1L", "cat:img144"],
-  ["CAT_115", "CAT-115", "DESINFETANTE YPÊ EUCALIPTO 500ML", "UNIDADE", "333903022", "MATERIAL DE LIMPEZA E PRODUÇÃO DE HIGIENIZAÇÃO", "", 0, "Desinfetante Ypê Eucalipto 500ml", "cat:img145"],
-  ["CAT_116", "CAT-116", "POLIDOR DE METAIS SPARTAN BRASS POLISH 1L", "UNIDADE", "333903022", "MATERIAL DE LIMPEZA E PRODUÇÃO DE HIGIENIZAÇÃO", "", 0, "Polidor de Metais Spartan Brass Polish 1L", "cat:img146"],
-  ["CAT_117", "CAT-117", "DESINFETANTE USO GERAL CREO LINHAL 900ML", "UNIDADE", "333903022", "MATERIAL DE LIMPEZA E PRODUÇÃO DE HIGIENIZAÇÃO", "", 0, "Desinfetante Uso Geral Creo Linhal 900ML", "cat:img147"],
-  ["CAT_118", "CAT-118", "VASSOURA PIAÇAVA COM CABO PLASTIFICADO 130CM", "UNIDADE", "333903022", "MATERIAL DE LIMPEZA E PRODUÇÃO DE HIGIENIZAÇÃO", "", 0, "Vassoura Piaçava com Cabo Plastificado 130cm", "cat:img148"]
+  ["CAT_001", "CAT-001", "SACO PARA LIXO ALTA RESIST UP BAG ABNT PRETO 30L 50UN", "PACOTE 50 UNIDADES", "333903022", "MATERIAL DE LIMPEZA E PRODUÇÃO DE HIGIENIZAÇÃO", "", 0, "Saco para Lixo Alta Resist Up Bag ABNT Preto 30L 50UN", "cat:img001", 0, 10, 1, 0],
+  ["CAT_002", "CAT-002", "SACO PARA LIXO ALTA RESIST UP BAG ABNT PRETO 50L 50UN", "PACOTE 50 UNIDADES", "333903022", "MATERIAL DE LIMPEZA E PRODUÇÃO DE HIGIENIZAÇÃO", "", 0, "Saco para Lixo Alta Resist Up Bag ABNT Preto 50L 50UN", "cat:img002", 0, 10, 1, 0],
+  ["CAT_003", "CAT-003", "GUARDANAPO FOLHA SIMPLES KITCHEN 22,7X22,8CM 50UN", "PACOTE 50 UNIDADES", "333903021", "MATERIAL DE COPA E COZINHA", "", 0, "Guardanapo Folha Simples Kitchen 22,7x22,8cm 50UN", "cat:img005", 0, 10, 1, 0],
+  ["CAT_004", "CAT-004", "SACO PARA LIXO FORTE UP BAG PRETO 110L 50UN", "PACOTE 50 UNIDADES", "333903022", "MATERIAL DE LIMPEZA E PRODUÇÃO DE HIGIENIZAÇÃO", "", 0, "Saco para Lixo Forte Up Bag Preto 110L 50UN", "cat:img006", 0, 10, 1, 0],
+  ["CAT_005", "CAT-005", "JARRA GRADUADA SANREMO TRANSPARENTE 1L", "UNIDADE", "333903021", "MATERIAL DE COPA E COZINHA", "", 0, "Jarra Graduada Sanremo Transparente 1L", "cat:img007", 0, 1, 1, 0],
+  ["CAT_006", "CAT-006", "GARRAFA TÉRMICA THERM/WELLPRO INQUEBRÁVEL INOX 1,9L", "UNIDADE", "333903021", "MATERIAL DE COPA E COZINHA", "", 0, "Garrafa Térmica Therm/WellPro Inquebrável Inox 1,9L", "cat:img008", 0, 1, 1, 0],
+  ["CAT_007", "CAT-007", "PAPEL TOALHA KITCHEN MULTIUSO 2UN", "PACOTE 2 UNIDADES", "333903021", "MATERIAL DE COPA E COZINHA", "", 0, "Papel Toalha Kitchen Multiuso 2UN", "cat:img009", 0, 10, 1, 0],
+  ["CAT_008", "CAT-008", "COPO CAIRO LONG DRINK 350ML LUVA C/6UN", "CAIXA 6 UNIDADES", "333903021", "MATERIAL DE COPA E COZINHA", "", 0, "Copo Cairo Long Drink 350ml Luva c/6UN", "cat:img010", 0, 1, 1, 0],
+  ["CAT_009", "CAT-009", "XÍCARA DE CAPPUCCINO 200ML COM PIRES 16CM BRANCO CX 12UN", "CAIXA 12 UNIDADES", "333903021", "MATERIAL DE COPA E COZINHA", "", 0, "Xícara de Cappuccino 200ml com Pires 16cm Branco CX 12UN", "cat:img011", 0, 1, 1, 0],
+  ["CAT_010", "CAT-010", "XÍCARA DE CAFÉ ESPRESSO 80ML COM PIRES BRANCO CX 12UN", "CAIXA 12 UNIDADES", "333903021", "MATERIAL DE COPA E COZINHA", "", 0, "Xícara de Café Espresso 80ml com Pires Branco CX 12UN", "cat:img012", 0, 1, 1, 0],
+  ["CAT_011", "CAT-011", "GARRAFA TÉRMICA RUBI PRETA 1L", "UNIDADE", "333903021", "MATERIAL DE COPA E COZINHA", "", 0, "Garrafa Térmica Rubi Preta 1L", "cat:img013", 0, 1, 1, 0],
+  ["CAT_012", "CAT-012", "SACO PARA LIXO ALTA RESISTENCIA UP BAG PRETO 60L 100UN", "PACOTE 100 UNIDADES", "333903022", "MATERIAL DE LIMPEZA E PRODUÇÃO DE HIGIENIZAÇÃO", "", 0, "Saco para Lixo Alta Resistencia Up Bag Preto 60L 100UN", "cat:img014", 0, 10, 1, 0],
+  ["CAT_013", "CAT-013", "LUVA LÁTEX MEDIX DESCARTÁVEL COM PÓ GG CX 100UN", "CAIXA 100 UNIDADES", "333903028", "MATERIAL DE PROTEÇÃO E SEGURANÇA", "", 0, "Luva Látex Medix Descartável com Pó GG CX 100UN", "cat:img015", 0, 2, 1, 0],
+  ["CAT_014", "CAT-014", "LUVA LÁTEX MEDIX DESCARTÁVEL COM PÓ M CX 100UN", "CAIXA 100 UNIDADES", "333903028", "MATERIAL DE PROTEÇÃO E SEGURANÇA", "", 0, "Luva Látex Medix Descartável com Pó M CX 100UN", "cat:img016", 0, 2, 1, 0],
+  ["CAT_015", "CAT-015", "LUVA LÁTEX MEDIX DESCARTÁVEL COM PÓ G CX 100UN", "CAIXA 100 UNIDADES", "333903028", "MATERIAL DE PROTEÇÃO E SEGURANÇA", "", 0, "Luva Látex Medix Descartável com Pó G CX 100UN", "cat:img017", 0, 2, 1, 0],
+  ["CAT_016", "CAT-016", "LUVA LÁTEX MEDIX DESCARTÁVEL COM PÓ P CX 100UN", "CAIXA 100 UNIDADES", "333903028", "MATERIAL DE PROTEÇÃO E SEGURANÇA", "", 0, "Luva Látex Medix Descartável com Pó P CX 100UN", "cat:img018", 0, 2, 1, 0],
+  ["CAT_017", "CAT-017", "FITA CORRETIVA BRANCA CFT1002 5MM X 6M", "UNIDADE", "333903016", "MATERIAL DE EXPEDIENTE", "", 0, "Fita Corretiva Branca CFT1002 5mm x 6M", "cat:img019", 0, 10, 1, 0],
+  ["CAT_018", "CAT-018", "CADERNO ESPIRAL CAPA DURA GO OFFICE 200X275MM 96FLS", "UNIDADE", "333903016", "MATERIAL DE EXPEDIENTE", "", 0, "Caderno Espiral Capa Dura Go Office 200x275mm 96fls", "cat:img020", 0, 10, 1, 0],
+  ["CAT_019", "CAT-019", "CANETA MARCA TEXTO GO OFFICE AMARELA", "UNIDADE", "333903016", "MATERIAL DE EXPEDIENTE", "", 0, "Caneta Marca Texto Go Office Amarela", "cat:img022", 0, 10, 1, 0],
+  ["CAT_020", "CAT-020", "CANETA MARCA TEXTO GO OFFICE VERDE", "UNIDADE", "333903016", "MATERIAL DE EXPEDIENTE", "", 0, "Caneta Marca Texto Go Office Verde", "cat:img023", 0, 10, 1, 0],
+  ["CAT_021", "CAT-021", "CANETA MARCA TEXTO GO OFFICE ROSA", "UNIDADE", "333903016", "MATERIAL DE EXPEDIENTE", "", 0, "Caneta Marca Texto Go Office Rosa", "cat:img024", 0, 10, 1, 0],
+  ["CAT_022", "CAT-022", "MARCADOR PARA QUADRO BRANCO GO OFFICE AZUL RECARREGÁVEL", "UNIDADE", "333903016", "MATERIAL DE EXPEDIENTE", "", 0, "Marcador para Quadro Branco Go Office Azul Recarregável", "cat:img026", 0, 10, 1, 0],
+  ["CAT_023", "CAT-023", "MARCADOR PARA QUADRO BRANCO GO OFFICE PRETO RECARREGÁVEL", "UNIDADE", "333903016", "MATERIAL DE EXPEDIENTE", "", 0, "Marcador para Quadro Branco Go Office Preto Recarregável", "cat:img027", 0, 10, 1, 0],
+  ["CAT_024", "CAT-024", "MARCADOR PARA QUADRO BRANCO GO OFFICE VERMELHO RECARREGÁVEL", "UNIDADE", "333903016", "MATERIAL DE EXPEDIENTE", "", 0, "Marcador para Quadro Branco Go Office Vermelho Recarregável", "cat:img028", 0, 10, 1, 0],
+  ["CAT_025", "CAT-025", "MARCADOR PARA QUADRO BRANCO GO OFFICE VERDE RECARREGÁVEL", "UNIDADE", "333903016", "MATERIAL DE EXPEDIENTE", "", 0, "Marcador para Quadro Branco Go Office Verde Recarregável", "cat:img029", 0, 10, 1, 0],
+  ["CAT_026", "CAT-026", "GRAMPO GO OFFICE 26/6 GALVANIZADO CX 5.000UN", "CAIXA", "333903016", "MATERIAL DE EXPEDIENTE", "", 0, "Grampo Go Office 26/6 Galvanizado CX 5.000UN", "cat:img032", 0, 3, 1, 0],
+  ["CAT_027", "CAT-027", "PERCEVEJOS LATONADOS GO OFFICE 10MM CX 100UN", "CAIXA 100 UNIDADES", "333903016", "MATERIAL DE EXPEDIENTE", "", 0, "Percevejos Latonados Go Office 10mm CX 100UN", "cat:img033", 0, 2, 1, 0],
+  ["CAT_028", "CAT-028", "PRENDEDOR DE PAPEL GO OFFICE PRETO 25MM CX 12UN", "CAIXA 12 UNIDADES", "333903016", "MATERIAL DE EXPEDIENTE", "", 0, "Prendedor de Papel Go Office Preto 25mm CX 12UN", "cat:img034", 0, 3, 1, 0],
+  ["CAT_029", "CAT-029", "PRENDEDOR DE PAPEL GO OFFICE PRETO 51MM CX 12UN", "CAIXA 12 UNIDADES", "333903016", "MATERIAL DE EXPEDIENTE", "", 0, "Prendedor de Papel Go Office Preto 51mm CX 12UN", "cat:img035", 0, 3, 1, 0],
+  ["CAT_030", "CAT-030", "FITA CREPE SOOPER (GO OFFICE) 18MMX50M PCT 6UN", "PACOTE 6 UNIDADES", "333903016", "MATERIAL DE EXPEDIENTE", "", 0, "Fita Crepe Sooper (Go Office) 18mmx50m PCT 6UN", "cat:img036", 0, 3, 1, 0],
+  ["CAT_031", "CAT-031", "CADERNO 1/4 COSTURADO CAPA DURA CREDEAL AZUL 140X202MM 96FLS", "UNIDADE", "333903016", "MATERIAL DE EXPEDIENTE", "", 0, "Caderno 1/4 Costurado Capa Dura Credeal Azul 140X202mm 96fls", "cat:img038", 0, 10, 1, 0],
+  ["CAT_032", "CAT-032", "TESOURA GO OFFICE 21CM USO GERAL", "UNIDADE", "333903016", "MATERIAL DE EXPEDIENTE", "", 0, "Tesoura Go Office 21cm Uso Geral", "cat:img040", 0, 1, 0, 0],
+  ["CAT_033", "CAT-033", "BORRACHA BRANCA COM CINTA PLÁSTICA GO OFFICE", "UNIDADE", "333903016", "MATERIAL DE EXPEDIENTE", "", 0, "Borracha Branca com Cinta Plástica Go Office", "cat:img042", 0, 10, 1, 0],
+  ["CAT_034", "CAT-034", "COLA LÍQUIDA BRANCA 90G GO OFFICE", "UNIDADE", "333903016", "MATERIAL DE EXPEDIENTE", "", 0, "Cola Líquida Branca 90g Go Office", "cat:img043", 0, 10, 1, 0],
+  ["CAT_035", "CAT-035", "BLOCO ADESIVO GO OFFICE 38X50MM AMARELO 4UN", "PACOTE 4 UNIDADES", "333903016", "MATERIAL DE EXPEDIENTE", "", 0, "Bloco Adesivo Go Office 38x50mm Amarelo 4UN", "cat:img048", 0, 3, 1, 0],
+  ["CAT_036", "CAT-036", "BLOCO ADESIVO GO OFFICE 38X50MM NEON 4UN", "PACOTE 4 UNIDADES", "333903016", "MATERIAL DE EXPEDIENTE", "", 0, "Bloco Adesivo Go Office 38x50mm Neon 4UN", "cat:img049", 0, 3, 1, 0],
+  ["CAT_037", "CAT-037", "FITA ADESIVA SOOPER (GO OFFICE) TRANSPARENTE 12MMX50M 6UN", "PACOTE 6 UNIDADES", "333903016", "MATERIAL DE EXPEDIENTE", "", 0, "Fita Adesiva Sooper (Go Office) Transparente 12mmx50m 6UN", "cat:img051", 0, 3, 1, 0],
+  ["CAT_038", "CAT-038", "FITA ADESIVA SOOPER/GO OFFICE TRANSPARENTE 48MMX50M 4UN", "PACOTE 4 UNIDADES", "333903016", "MATERIAL DE EXPEDIENTE", "", 0, "Fita Adesiva Sooper/Go Office Transparente 48mmx50m 4UN", "cat:img052", 0, 3, 1, 0],
+  ["CAT_039", "CAT-039", "CLIPS GALVANIZADO GO OFFICE 2/0 FIO 1,00MM TRAD. CX 100UN", "CAIXA 100 UNIDADES", "333903016", "MATERIAL DE EXPEDIENTE", "", 0, "Clips Galvanizado Go Office 2/0 Fio 1,00mm Trad. CX 100UN", "cat:img053", 0, 2, 1, 0],
+  ["CAT_040", "CAT-040", "ESTILETE PLÁSTICO GO OFFICE 18MM LÂMINA LARGA", "UNIDADE", "333903016", "MATERIAL DE EXPEDIENTE", "", 0, "Estilete Plástico Go Office 18mm Lâmina Larga", "cat:img054", 0, 1, 1, 0],
+  ["CAT_041", "CAT-041", "BLOCO ADESIVO GO OFFICE 75X100MM AMARELO", "UNIDADE", "333903016", "MATERIAL DE EXPEDIENTE", "", 0, "Bloco Adesivo Go Office 75x100mm Amarelo", "cat:img055", 0, 10, 1, 0],
+  ["CAT_042", "CAT-042", "GRAMPEADOR METÁLICO GO OFFICE MÉDIO", "UNIDADE", "333903016", "MATERIAL DE EXPEDIENTE", "", 0, "Grampeador Metálico Go Office Médio", "cat:img056", 0, 1, 1, 0],
+  ["CAT_043", "CAT-043", "CALCULADORA DE MESA GO OFFICE 12 DÍGITOS", "UNIDADE", "333903016", "MATERIAL DE EXPEDIENTE", "", 0, "Calculadora de Mesa Go Office 12 dígitos", "cat:img057", 0, 1, 1, 0],
+  ["CAT_044", "CAT-044", "CLIPS GALVANIZADO GO OFFICE 4/0 FIO 1,00MM LEVE CX 50UN", "CAIXA 50 UNIDADES", "333903016", "MATERIAL DE EXPEDIENTE", "", 0, "Clips Galvanizado Go Office 4/0 Fio 1,00mm Leve CX 50UN", "cat:img058", 0, 3, 1, 0],
+  ["CAT_045", "CAT-045", "ARQUIVO MORTO GO OFFICE 392X185X300MM BRANCO 10UN", "PACOTE 10 UNIDADES", "333903016", "MATERIAL DE EXPEDIENTE", "", 0, "Arquivo Morto Go Office 392x185x300mm Branco 10UN", "cat:img059", 0, 3, 1, 0],
+  ["CAT_046", "CAT-046", "QUADRO BRANCO GO OFFICE SUPERFÍCIE U.V 120X90CM ALUMÍNIO", "UNIDADE", "333903016", "MATERIAL DE EXPEDIENTE", "", 0, "Quadro Branco Go Office Superfície U.V 120x90cm Alumínio", "cat:img060", 0, 1, 1, 0],
+  ["CAT_047", "CAT-047", "QUADRO BRANCO GO OFFICE SUPERFÍCIE U.V 90X60CM ALUMÍNIO", "UNIDADE", "333903016", "MATERIAL DE EXPEDIENTE", "", 0, "Quadro Branco Go Office Superfície U.V 90x60cm Alumínio", "cat:img061", 0, 1, 1, 0],
+  ["CAT_048", "CAT-048", "ARQUIVO MORTO GO OFFICE 360X130X250MM BRANCO 10UN", "PACOTE 10 UNIDADES", "333903016", "MATERIAL DE EXPEDIENTE", "", 0, "Arquivo Morto Go Office 360x130x250mm Branco 10UN", "cat:img063", 0, 3, 1, 0],
+  ["CAT_049", "CAT-049", "PASTA ABA E ELÁSTICO GO OFFICE OFÍCIO 20MM CRISTAL", "UNIDADE", "333903016", "MATERIAL DE EXPEDIENTE", "", 0, "Pasta Aba e Elástico Go Office Ofício 20mm Cristal", "cat:img064", 0, 10, 1, 0],
+  ["CAT_050", "CAT-050", "PASTA ABA E ELÁSTICO GO OFFICE OFÍCIO SEM LOMBO CRISTAL", "UNIDADE", "333903016", "MATERIAL DE EXPEDIENTE", "", 0, "Pasta Aba e Elástico Go Office Ofício sem Lombo Cristal", "cat:img065", 0, 10, 1, 0],
+  ["CAT_051", "CAT-051", "PASTA AZ CHIES LE OFÍCIO CLASSIC PRETA REF 1062 C/1UN", "UNIDADE", "333903016", "MATERIAL DE EXPEDIENTE", "", 0, "Pasta AZ Chies LE Ofício Classic Preta Ref 1062 c/1UN", "cat:img068", 0, 10, 1, 0],
+  ["CAT_052", "CAT-052", "PORTA CANETA TRIPLO CRISTAL", "UNIDADE", "333903016", "MATERIAL DE EXPEDIENTE", "", 0, "Porta Caneta Triplo Cristal", "cat:img069", 0, 10, 1, 0],
+  ["CAT_053", "CAT-053", "CLIPS GALVANIZADO GO OFFICE 4/0 FIO 1,10MM CX 50UN", "CAIXA 50 UNIDADES", "333903016", "MATERIAL DE EXPEDIENTE", "", 0, "Clips Galvanizado Go Office 4/0 Fio 1,10mm CX 50UN", "cat:img070", 0, 3, 1, 0],
+  ["CAT_054", "CAT-054", "CANETA ESFEROGRÁFICA COMPACTOR ECONOMIC 1.0MM AZUL", "UNIDADE", "333903016", "MATERIAL DE EXPEDIENTE", "", 30, "Caneta Esferográfica Compactor Economic 1.0mm Azul", "cat:img071", 0, 10, 0, 0],
+  ["CAT_055", "CAT-055", "CANETA ESFEROGRÁFICA COMPACTOR ECONOMIC 1.0MM PRETA", "UNIDADE", "333903016", "MATERIAL DE EXPEDIENTE", "", 20, "Caneta Esferográfica Compactor Economic 1.0mm Preta", "cat:img072", 0, 10, 0, 0],
+  ["CAT_056", "CAT-056", "CANETA ESFEROGRÁFICA COMPACTOR ECONOMIC 1.0MM VERMELHA", "UNIDADE", "333903016", "MATERIAL DE EXPEDIENTE", "", 20, "Caneta Esferográfica Compactor Economic 1.0mm Vermelha", "cat:img073", 0, 10, 0, 0],
+  ["CAT_057", "CAT-057", "PASTA CATÁLOGO OFÍCIO ACP PRETA 0,06M COM VISOR 100 ENV.", "UNIDADE", "333903016", "MATERIAL DE EXPEDIENTE", "", 0, "Pasta Catálogo Ofício ACP Preta 0,06m com Visor 100 Env.", "cat:img075", 0, 10, 1, 0],
+  ["CAT_058", "CAT-058", "ELÁSTICO DE BORRACHA PREMIER NO 18 PCT 120UN", "PACOTE 120 UNIDADES", "333903016", "MATERIAL DE EXPEDIENTE", "", 0, "Elástico de Borracha Premier No 18 PCT 120UN", "cat:img077", 0, 10, 1, 0],
+  ["CAT_059", "CAT-059", "LIVRO ATA SD ANIMATIVA 196X295MM 100FLS", "UNIDADE", "333903016", "MATERIAL DE EXPEDIENTE", "", 0, "Livro Ata SD Animativa 196x295mm 100fls", "cat:img079", 0, 3, 1, 0],
+  ["CAT_060", "CAT-060", "PERFURADOR GO OFFICE GO5867 30FLS", "UNIDADE", "333903016", "MATERIAL DE EXPEDIENTE", "", 0, "Perfurador Go Office GO5867 30fls", "cat:img080", 0, 1, 1, 0],
+  ["CAT_061", "CAT-061", "BLOCO ADESIVO GO OFFICE 75X100MM LARANJA FLUOR", "UNIDADE", "333903016", "MATERIAL DE EXPEDIENTE", "", 0, "Bloco Adesivo Go Office 75x100mm Laranja Fluor", "cat:img081", 0, 10, 1, 0],
+  ["CAT_062", "CAT-062", "BLOCO ADESIVO GO OFFICE 75X100MM ROSA PASTEL", "UNIDADE", "333903016", "MATERIAL DE EXPEDIENTE", "", 0, "Bloco Adesivo Go Office 75x100mm Rosa Pastel", "cat:img082", 0, 10, 1, 0],
+  ["CAT_063", "CAT-063", "BLOCO ADESIVO GO OFFICE 75X100MM AZUL PASTEL", "UNIDADE", "333903016", "MATERIAL DE EXPEDIENTE", "", 0, "Bloco Adesivo Go Office 75x100mm Azul Pastel", "cat:img083", 0, 10, 1, 0],
+  ["CAT_064", "CAT-064", "PASTA AZ CHIES LE OFÍCIO LINHA ECONOMIC", "UNIDADE", "333903016", "MATERIAL DE EXPEDIENTE", "", 0, "Pasta AZ Chies LE Ofício Linha Economic", "cat:img088", 0, 10, 1, 0],
+  ["CAT_065", "CAT-065", "PAPEL VERGÊ OFF PAPER A4 180G BRANCO PCT 50FLS", "PACOTE 50 FOLHAS", "333903016", "MATERIAL DE EXPEDIENTE", "", 0, "Papel Vergê Off Paper A4 180g Branco PCT 50fls", "cat:img090", 0, 3, 1, 0],
+  ["CAT_066", "CAT-066", "BATERIA ALCALINA GO TECH 9V 6LR61", "UNIDADE", "333903026", "MATERIAL ELÉTRICO E ELETRÔNICO", "", 0, "Bateria Alcalina Go Tech 9V 6LR61", "cat:img091", 0, 10, 1, 0],
+  ["CAT_067", "CAT-067", "BATERIA DE LÍTIO GO TECH CR2032 3V MOEDA 5UN", "PACOTE", "333903026", "MATERIAL ELÉTRICO E ELETRÔNICO", "", 0, "Bateria de Lítio Go Tech CR2032 3V Moeda 5UN", "cat:img094", 0, 3, 1, 0],
+  ["CAT_068", "CAT-068", "CARREGADOR DE PILHAS AA/AAA/9V FLEX FX-C16-4P BIVOLT C/4PAA", "UNIDADE", "333903026", "MATERIAL ELÉTRICO E ELETRÔNICO", "", 0, "Carregador de Pilhas AA/AAA/9V Flex FX-C16-4P Bivolt C/4PAA", "cat:img095", 0, 10, 1, 0],
+  ["CAT_069", "CAT-069", "PILHA RECARREGÁVEL AA 2900MAH FLEX FX-AA29B2 2UN", "PACOTE 2 UNIDADES", "333903026", "MATERIAL ELÉTRICO E ELETRÔNICO", "", 0, "Pilha Recarregável AA 2900Mah Flex FX-AA29B2 2UN", "cat:img096", 0, 3, 1, 0],
+  ["CAT_070", "CAT-070", "CAFÉ EM PÓ 500G", "UNIDADE", "333903007", "GÊNEROS DE ALIMENTAÇÃO", "", 406, "Café em Pó Pacaembu Superior Vácuo 500g", "cat:img098", 0, 10, 0, 0],
+  ["CAT_071", "CAT-071", "FIBRA PERFECT PRO LIMPEZA PESADA VERDE PCT 10UN", "PACOTE 10 UNIDADES", "333903022", "MATERIAL DE LIMPEZA E PRODUÇÃO DE HIGIENIZAÇÃO", "", 0, "Fibra Perfect Pro Limpeza Pesada Verde PCT 10UN", "cat:img100", 0, 3, 1, 0],
+  ["CAT_072", "CAT-072", "LIXEIRA PLÁSTICA BRANCA COM PEDAL WITE 15 LITROS", "UNIDADE", "333903022", "MATERIAL DE LIMPEZA E PRODUÇÃO DE HIGIENIZAÇÃO", "", 0, "Lixeira Plástica Branca com pedal Wite 15 litros", "cat:img101", 0, 1, 1, 0],
+  ["CAT_073", "CAT-073", "ESPANADOR DE PÓ SINTÉTICO BETTANIN", "UNIDADE", "333903022", "MATERIAL DE LIMPEZA E PRODUÇÃO DE HIGIENIZAÇÃO", "", 0, "Espanador de Pó Sintético Bettanin", "cat:img102", 0, 3, 1, 0],
+  ["CAT_074", "CAT-074", "BALDE PLÁSTICO SHANGRILA PRETO 15L", "UNIDADE", "333903022", "MATERIAL DE LIMPEZA E PRODUÇÃO DE HIGIENIZAÇÃO", "", 0, "Balde Plástico Shangrila Preto 15L", "cat:img103", 0, 1, 1, 0],
+  ["CAT_075", "CAT-075", "BARBANTE DE ALGODÃO CRU N°6", "UNIDADE", "333903019", "MATERIAL DE ACONDICIONAMENTO E EMBALAGEM", "", 0, "Barbante de Algodão Cru N°6", "cat:img104", 0, 3, 1, 0],
+  ["CAT_076", "CAT-076", "PÁ DE LIXO COM CABO 80CM SANCHES", "UNIDADE", "333903022", "MATERIAL DE LIMPEZA E PRODUÇÃO DE HIGIENIZAÇÃO", "", 0, "Pá de Lixo com Cabo 80cm Sanches", "cat:img105", 0, 1, 1, 0],
+  ["CAT_077", "CAT-077", "RODO ALUMÍNIO SANCHES 100CM COM CABO 1,30M", "UNIDADE", "333903022", "MATERIAL DE LIMPEZA E PRODUÇÃO DE HIGIENIZAÇÃO", "", 0, "Rodo Alumínio Sanches 100cm com Cabo 1,30m", "cat:img106", 0, 1, 1, 0],
+  ["CAT_078", "CAT-078", "FLANELA EVERCLEAN (PROFI) 0,28X0,38M BRANCA PCT 6UN", "PACOTE 6 UNIDADES", "333903022", "MATERIAL DE LIMPEZA E PRODUÇÃO DE HIGIENIZAÇÃO", "", 0, "Flanela Everclean (Profi) 0,28x0,38m Branca PCT 6UN", "cat:img107", 0, 6, 1, 0],
+  ["CAT_079", "CAT-079", "DISCO POLIDOR BETTANIN AMARELO 410MM", "UNIDADE", "333903022", "MATERIAL DE LIMPEZA E PRODUÇÃO DE HIGIENIZAÇÃO", "", 0, "Disco Polidor Bettanin Amarelo 410mm", "cat:img108", 0, 3, 1, 0],
+  ["CAT_080", "CAT-080", "DISCO POLIDOR BETTANIN AMARELO 510MM", "UNIDADE", "333903022", "MATERIAL DE LIMPEZA E PRODUÇÃO DE HIGIENIZAÇÃO", "", 0, "Disco Polidor Bettanin Amarelo 510mm", "cat:img109", 0, 3, 1, 0],
+  ["CAT_081", "CAT-081", "ESCOVA USO GERAL BETTANIN", "UNIDADE", "333903022", "MATERIAL DE LIMPEZA E PRODUÇÃO DE HIGIENIZAÇÃO", "", 0, "Escova Uso Geral Bettanin", "cat:img110", 0, 3, 1, 0],
+  ["CAT_082", "CAT-082", "LIXEIRA PLÁSTICA PRETO 15L", "UNIDADE", "333903022", "MATERIAL DE LIMPEZA E PRODUÇÃO DE HIGIENIZAÇÃO", "", 0, "Lixeira Plástica Preto 15L", "cat:img111", 0, 1, 1, 0],
+  ["CAT_083", "CAT-083", "ESCOVA SANTA MARIA OVAL", "UNIDADE", "333903022", "MATERIAL DE LIMPEZA E PRODUÇÃO DE HIGIENIZAÇÃO", "", 0, "Escova Santa Maria Oval", "cat:img112", 0, 3, 1, 0],
+  ["CAT_084", "CAT-084", "ESCOVA SANTA MARIA VASO SANITÁRIO COM SUPORTE", "UNIDADE", "333903022", "MATERIAL DE LIMPEZA E PRODUÇÃO DE HIGIENIZAÇÃO", "", 0, "Escova Santa Maria Vaso Sanitário com Suporte", "cat:img113", 0, 1, 1, 0],
+  ["CAT_085", "CAT-085", "DESENTUPIDOR DE PIA SANTA MARIA", "UNIDADE", "333903022", "MATERIAL DE LIMPEZA E PRODUÇÃO DE HIGIENIZAÇÃO", "", 0, "Desentupidor de Pia Santa Maria", "cat:img114", 0, 1, 1, 0],
+  ["CAT_086", "CAT-086", "DESENTUPIDOR DE VASO SANITÁRIO SANTA MARIA", "UNIDADE", "333903022", "MATERIAL DE LIMPEZA E PRODUÇÃO DE HIGIENIZAÇÃO", "", 0, "Desentupidor de Vaso Sanitário Santa Maria", "cat:img115", 0, 1, 1, 0],
+  ["CAT_087", "CAT-087", "RODO PLÁSTICO SANTA MARIA 0,40M SEM CABO", "UNIDADE", "333903022", "MATERIAL DE LIMPEZA E PRODUÇÃO DE HIGIENIZAÇÃO", "", 0, "Rodo Plástico Santa Maria 0,40m sem Cabo", "cat:img116", 0, 1, 1, 0],
+  ["CAT_088", "CAT-088", "RODO PLÁSTICO SANTA MARIA 0,60M SEM CABO", "UNIDADE", "333903022", "MATERIAL DE LIMPEZA E PRODUÇÃO DE HIGIENIZAÇÃO", "", 0, "Rodo Plástico Santa Maria 0,60m sem Cabo", "cat:img117", 0, 1, 1, 0],
+  ["CAT_089", "CAT-089", "LÃ DE AÇO ASSOLAN PCT 8UN", "PACOTE 8 UNIDADES", "333903022", "MATERIAL DE LIMPEZA E PRODUÇÃO DE HIGIENIZAÇÃO", "", 0, "Lã de Aço Assolan PCT 8UN", "cat:img119", 0, 3, 1, 0],
+  ["CAT_090", "CAT-090", "RODO LIMPA VIDROS PROFI 39 CM", "UNIDADE", "333903022", "MATERIAL DE LIMPEZA E PRODUÇÃO DE HIGIENIZAÇÃO", "", 0, "Rodo Limpa Vidros Profi 39 cm", "cat:img120", 0, 1, 1, 0],
+  ["CAT_091", "CAT-091", "FITA ISOLANTE SCOTCH 3M 19MM X 10M PRETA", "UNIDADE", "333903026", "MATERIAL ELÉTRICO E ELETRÔNICO", "", 0, "Fita Isolante Scotch 3M 19mm x 10m Preta", "cat:img121", 0, 10, 1, 0],
+  ["CAT_092", "CAT-092", "PANO DE CHÃO EVERCLEAN (PROFI) BR 140G 0,50X0,70M PCT 3UN", "PACOTE 3 UNIDADES", "333903022", "MATERIAL DE LIMPEZA E PRODUÇÃO DE HIGIENIZAÇÃO", "", 0, "Pano de Chão Everclean (Profi) BR 140g 0,50x0,70m PCT 3UN", "cat:img122", 0, 6, 1, 0],
+  ["CAT_093", "CAT-093", "PAPEL TOALHA INTERF SOFTPAPER BASIC FS 24G CX 2.000UN", "CAIXA 2.000 UNIDADES", "333903022", "MATERIAL DE LIMPEZA E PRODUÇÃO DE HIGIENIZAÇÃO", "", 0, "Papel Toalha Interf Softpaper Basic FS 24g CX 2.000UN", "cat:img123", 0, 10, 1, 0],
+  ["CAT_094", "CAT-094", "PAPEL HIGIÊNICO ROLO 250M SOFTPAPER VIP FD 28G CX 8UN", "CAIXA 8 UNIDADES", "333903022", "MATERIAL DE LIMPEZA E PRODUÇÃO DE HIGIENIZAÇÃO", "", 0, "Papel Higiênico Rolo 250m Softpaper Vip FD 28g CX 8UN", "cat:img124", 0, 10, 1, 0],
+  ["CAT_095", "CAT-095", "DISPENSER SOFTPAPER TOALHA BOBINA ALAVANCA", "UNIDADE", "333903022", "MATERIAL DE LIMPEZA E PRODUÇÃO DE HIGIENIZAÇÃO", "", 0, "Dispenser Softpaper Toalha Bobina Alavanca", "cat:img125", 0, 1, 1, 0],
+  ["CAT_096", "CAT-096", "DISPENSER SABONETE LÍQUIDO 800ML", "UNIDADE", "333903022", "MATERIAL DE LIMPEZA E PRODUÇÃO DE HIGIENIZAÇÃO", "", 0, "Dispenser Sabonete Líquido 800ml", "cat:img126", 0, 1, 1, 0],
+  ["CAT_097", "CAT-097", "PAPEL TOALHA BOBINA 200M SOFTPAPER VIP FS 30G FD 6UN", "FARDO 6 UNIDADES", "333903022", "MATERIAL DE LIMPEZA E PRODUÇÃO DE HIGIENIZAÇÃO", "", 0, "Papel Toalha Bobina 200m Softpaper Vip FS 30g FD 6UN", "cat:img127", 0, 10, 1, 0],
+  ["CAT_098", "CAT-098", "PAPEL HIGIÊNICO ELITE FOLHA DUPLA FD 4UN", "FARDO 4 UNIDADES", "333903022", "MATERIAL DE LIMPEZA E PRODUÇÃO DE HIGIENIZAÇÃO", "", 0, "Papel Higiênico Elite Folha Dupla FD 4UN", "cat:img128", 0, 10, 1, 0],
+  ["CAT_099", "CAT-099", "SABÃO EM PÓ TIXAN YPÊ PRIMAVERA 4KG", "UNIDADE", "333903022", "MATERIAL DE LIMPEZA E PRODUÇÃO DE HIGIENIZAÇÃO", "", 0, "Sabão em Pó Tixan Ypê Primavera 4Kg", "cat:img129", 0, 6, 1, 0],
+  ["CAT_100", "CAT-100", "SABÃO EM PÓ YPÊ PRIMAVERA 800G", "UNIDADE", "333903022", "MATERIAL DE LIMPEZA E PRODUÇÃO DE HIGIENIZAÇÃO", "", 0, "Sabão em Pó Ypê Primavera 800g", "cat:img130", 0, 6, 1, 0],
+  ["CAT_101", "CAT-101", "DETERGENTE LAVA LOUÇAS ESFRELUX NEUTRO 500ML", "UNIDADE", "333903022", "MATERIAL DE LIMPEZA E PRODUÇÃO DE HIGIENIZAÇÃO", "", 0, "Detergente Lava Louças Esfrelux Neutro 500ml", "cat:img131", 0, 6, 1, 0],
+  ["CAT_102", "CAT-102", "ÁLCOOL ISOPROPÍLICO 99,8% IMPLASTEC 1L", "UNIDADE", "333903022", "MATERIAL DE LIMPEZA E PRODUÇÃO DE HIGIENIZAÇÃO", "", 0, "Álcool Isopropílico 99,8% Implastec 1L", "cat:img132", 0, 6, 1, 0],
+  ["CAT_103", "CAT-103", "SABONETE LIQUIDO AUDAX KLYNE ERVA DOCE VERDE 5L", "UNIDADE", "333903022", "MATERIAL DE LIMPEZA E PRODUÇÃO DE HIGIENIZAÇÃO", "", 0, "Sabonete Liquido Audax Klyne Erva Doce Verde 5L", "cat:img133", 0, 6, 1, 0],
+  ["CAT_104", "CAT-104", "SABÃO EM BARRA YPÊ CÔCO 160G", "UNIDADE", "333903022", "MATERIAL DE LIMPEZA E PRODUÇÃO DE HIGIENIZAÇÃO", "", 0, "Sabão em Barra Ypê Côco 160g", "cat:img134", 0, 6, 1, 0],
+  ["CAT_105", "CAT-105", "SABÃO EM BARRA YPÊ NEUTRO 160G", "UNIDADE", "333903022", "MATERIAL DE LIMPEZA E PRODUÇÃO DE HIGIENIZAÇÃO", "", 0, "Sabão em Barra Ypê Neutro 160g", "cat:img135", 0, 6, 1, 0],
+  ["CAT_106", "CAT-106", "LIMPA VIDROS FACILITA 500ML", "UNIDADE", "333903022", "MATERIAL DE LIMPEZA E PRODUÇÃO DE HIGIENIZAÇÃO", "", 0, "Limpa Vidros Facilita 500ml", "cat:img136", 0, 6, 1, 0],
+  ["CAT_107", "CAT-107", "LIMPADOR MULTIUSO AUDAX FACILITA TRADICIONAL 500ML", "UNIDADE", "333903022", "MATERIAL DE LIMPEZA E PRODUÇÃO DE HIGIENIZAÇÃO", "", 0, "Limpador Multiuso Audax Facilita Tradicional 500ml", "cat:img137", 0, 6, 1, 0],
+  ["CAT_108", "CAT-108", "LUSTRA MÓVEIS AZULIM LAVANDA 200ML", "UNIDADE", "333903022", "MATERIAL DE LIMPEZA E PRODUÇÃO DE HIGIENIZAÇÃO", "", 0, "Lustra Móveis Azulim Lavanda 200ml", "cat:img138", 0, 6, 1, 0],
+  ["CAT_109", "CAT-109", "ALCOOL GEL 70O PUMP ALL CLEAN 1L", "UNIDADE", "333903022", "MATERIAL DE LIMPEZA E PRODUÇÃO DE HIGIENIZAÇÃO", "", 0, "Alcool Gel 70o Pump All Clean 1L", "cat:img139", 0, 6, 1, 0],
+  ["CAT_110", "CAT-110", "HIPOCLORITO DE SÓDIO 5% 108 POWER BBN 5L", "UNIDADE", "333903022", "MATERIAL DE LIMPEZA E PRODUÇÃO DE HIGIENIZAÇÃO", "", 0, "Hipoclorito de Sódio 5% 108 Power BBN 5L", "cat:img140", 0, 6, 1, 0],
+  ["CAT_111", "CAT-111", "DESINFETANTE AUDAX FACILITA PINHO FRESH 2L", "UNIDADE", "333903022", "MATERIAL DE LIMPEZA E PRODUÇÃO DE HIGIENIZAÇÃO", "", 0, "Desinfetante Audax Facilita Pinho Fresh 2L", "cat:img141", 0, 6, 1, 0],
+  ["CAT_112", "CAT-112", "DESODORIZADOR BOM AR CAMPOS DE LAVANDA 360ML", "UNIDADE", "333903022", "MATERIAL DE LIMPEZA E PRODUÇÃO DE HIGIENIZAÇÃO", "", 0, "Desodorizador Bom Ar Campos de Lavanda 360ml", "cat:img142", 0, 6, 1, 0],
+  ["CAT_113", "CAT-113", "CERA ACRÍLICA AUDAX BUTTERFLY 2EM1 5L", "UNIDADE", "333903022", "MATERIAL DE LIMPEZA E PRODUÇÃO DE HIGIENIZAÇÃO", "", 0, "Cera Acrílica Audax Butterfly 2em1 5L", "cat:img143", 0, 6, 1, 0],
+  ["CAT_114", "CAT-114", "ÁGUA SANITÁRIA YPÊ 1L", "UNIDADE", "333903022", "MATERIAL DE LIMPEZA E PRODUÇÃO DE HIGIENIZAÇÃO", "", 0, "Água Sanitária Ypê 1L", "cat:img144", 0, 6, 1, 0],
+  ["CAT_115", "CAT-115", "DESINFETANTE YPÊ EUCALIPTO 500ML", "UNIDADE", "333903022", "MATERIAL DE LIMPEZA E PRODUÇÃO DE HIGIENIZAÇÃO", "", 0, "Desinfetante Ypê Eucalipto 500ml", "cat:img145", 0, 6, 1, 0],
+  ["CAT_116", "CAT-116", "POLIDOR DE METAIS SPARTAN BRASS POLISH 1L", "UNIDADE", "333903022", "MATERIAL DE LIMPEZA E PRODUÇÃO DE HIGIENIZAÇÃO", "", 0, "Polidor de Metais Spartan Brass Polish 1L", "cat:img146", 0, 3, 1, 0],
+  ["CAT_117", "CAT-117", "DESINFETANTE USO GERAL CREO LINHAL 900ML", "UNIDADE", "333903022", "MATERIAL DE LIMPEZA E PRODUÇÃO DE HIGIENIZAÇÃO", "", 0, "Desinfetante Uso Geral Creo Linhal 900ML", "cat:img147", 0, 6, 1, 0],
+  ["CAT_118", "CAT-118", "VASSOURA PIAÇAVA COM CABO PLASTIFICADO 130CM", "UNIDADE", "333903022", "MATERIAL DE LIMPEZA E PRODUÇÃO DE HIGIENIZAÇÃO", "", 0, "Vassoura Piaçava com Cabo Plastificado 130cm", "cat:img148", 0, 1, 1, 0]
 ];
 
 /* Materiais já existentes que são os mesmos itens do Catálogo GOV ES: recebem a imagem do catálogo. */
@@ -1900,3 +1977,158 @@ const VINCULOS_IMAGEM = {"333903021_5": "cat:img003", "333903021_4": "cat:img004
 
 /* Imagens aproximadas colocadas pela versão 5 (usadas só para retirá-las nas instalações já atualizadas). */
 const IMAGENS_APROXIMADAS_V5 = {"333903009_0": "cat:ilu001", "333903011_0": "cat:ilu002", "333903016_2": "cat:ilu003", "333903016_3": "cat:ilu004", "333903016_4": "cat:img077", "333903016_5": "cat:ilu005", "333903016_6": "cat:img022", "333903016_7": "cat:ilu006", "333903016_9": "cat:ilu007", "333903016_10": "cat:ilu008", "333903016_11": "cat:ilu009", "333903016_12": "cat:ilu010", "333903016_13": "cat:ilu011", "333903016_14": "cat:ilu012", "333903016_16": "cat:img030", "333903016_17": "cat:img053", "333903016_18": "cat:img030", "333903016_20": "cat:ilu013", "333903016_21": "cat:ilu014", "333903016_22": "cat:ilu014", "333903016_23": "cat:ilu014", "333903016_24": "cat:ilu014", "333903016_25": "cat:ilu014", "333903016_27": "cat:ilu015", "333903016_28": "cat:img086", "333903016_31": "cat:img054", "333903016_32": "cat:ilu016", "333903016_33": "cat:ilu016", "333903016_34": "cat:ilu016", "333903016_35": "cat:ilu017", "333903016_36": "cat:ilu016", "333903016_38": "cat:ilu018", "333903016_39": "cat:ilu018", "333903016_41": "cat:img051", "333903016_44": "cat:img039", "333903016_45": "cat:img032", "333903016_46": "cat:img032", "333903016_47": "cat:img032", "333903016_48": "cat:img032", "333903016_51": "cat:ilu019", "333903016_55": "cat:img046", "333903016_57": "cat:img025", "333903016_58": "cat:img026", "333903016_59": "cat:img050", "333903016_60": "cat:ilu020", "333903016_61": "cat:img090", "333903016_62": "cat:ilu021", "333903016_63": "cat:img050", "333903016_65": "cat:img088", "333903016_66": "cat:img088", "333903016_68": "cat:ilu008", "333903016_70": "cat:img064", "333903016_72": "cat:img064", "333903016_73": "cat:ilu022", "333903016_75": "cat:img021", "333903016_76": "cat:ilu023", "333903016_77": "cat:img066", "333903016_78": "cat:ilu024", "333903019_0": "cat:ilu025", "333903019_1": "cat:ilu026", "333903019_2": "cat:ilu019", "333903019_3": "cat:ilu027", "333903021_0": "cat:ilu028", "333903021_1": "cat:ilu029", "333903021_2": "cat:ilu030", "333903021_3": "cat:ilu031", "333903021_6": "cat:ilu032", "333903021_7": "cat:ilu033", "333903021_8": "cat:img007", "333903021_9": "cat:img111", "333903021_10": "cat:ilu034", "333903021_11": "cat:img107", "333903021_12": "cat:img012", "333903021_13": "cat:img011", "333903022_0": "cat:img132", "333903022_1": "cat:img126", "333903023_0": "cat:ilu035", "333903024_0": "cat:ilu036", "333903024_1": "cat:ilu037", "333903024_2": "cat:ilu038", "333903024_3": "cat:ilu039", "333903026_0": "cat:ilu040", "333903026_1": "cat:ilu040", "333903026_2": "cat:ilu040", "333903026_3": "cat:ilu040", "333903026_4": "cat:ilu041", "333903026_5": "cat:ilu042", "333903026_6": "cat:ilu042", "333903026_11": "cat:img096", "333903026_12": "cat:ilu043", "333903026_13": "cat:ilu043", "333903026_14": "cat:ilu044", "333903026_15": "cat:ilu044", "333903026_16": "cat:ilu044", "333903028_0": "cat:ilu045", "333903028_1": "cat:ilu046", "333903028_2": "cat:ilu047", "333903028_3": "cat:ilu048", "333903028_4": "cat:ilu049", "333903028_5": "cat:ilu050", "333903028_6": "cat:ilu047", "333903028_7": "cat:ilu051", "333903048_0": "cat:ilu052", "333903048_1": "cat:ilu053"};
+
+/* Versão 40 – Catálogo GOV ES (BrSupply), 148 itens. Colunas: código padronizado ("AV-" + Cód. Item do catálogo), materiais já ligados
+   ao item (CAT_… = código interno CAT-…, que vira AV; os outros ids são materiais da lista original, que mantêm o código), descrição,
+   unidade, natureza, nome da natureza, imagem (imagens.js) e termo de busca. Um item sem nenhum material ativo ligado é cadastrado
+   por padronizarCodigosAV com o código AV, sem estoque. */
+const CATALOGO_GOV_ES = [
+  ["AV-026868", ["CAT_001"], "SACO PARA LIXO ALTA RESIST UP BAG ABNT PRETO 30L 50UN", "PACOTE 50 UNIDADES", "333903022", "MATERIAL DE LIMPEZA E PRODUÇÃO DE HIGIENIZAÇÃO", "cat:img001", "Saco para Lixo Alta Resist Up Bag ABNT Preto 30L 50UN"],
+  ["AV-026872", ["CAT_002"], "SACO PARA LIXO ALTA RESIST UP BAG ABNT PRETO 50L 50UN", "PACOTE 50 UNIDADES", "333903022", "MATERIAL DE LIMPEZA E PRODUÇÃO DE HIGIENIZAÇÃO", "cat:img002", "Saco para Lixo Alta Resist Up Bag ABNT Preto 50L 50UN"],
+  ["AV-011521", ["333903021_5"], "COPO DESCARTÁVEL PS BRANCO 50ML PCT 100UN", "PACOTE 100 UNIDADES", "333903021", "MATERIAL DE COPA E COZINHA", "cat:img003", "Copo Descartável PS Branco 50ml PCT 100UN"],
+  ["AV-011524", ["333903021_4"], "COPO DESCARTÁVEL PS BRANCO 200ML 100UN", "PACOTE 100 UNIDADES", "333903021", "MATERIAL DE COPA E COZINHA", "cat:img004", "Copo Descartável PS Branco 200ml 100UN"],
+  ["AV-029639", ["CAT_003"], "GUARDANAPO FOLHA SIMPLES KITCHEN 22,7X22,8CM 50UN", "PACOTE 50 UNIDADES", "333903021", "MATERIAL DE COPA E COZINHA", "cat:img005", "Guardanapo Folha Simples Kitchen 22,7x22,8cm 50UN"],
+  ["AV-038845", ["CAT_004"], "SACO PARA LIXO FORTE UP BAG PRETO 110L 50UN", "PACOTE 50 UNIDADES", "333903022", "MATERIAL DE LIMPEZA E PRODUÇÃO DE HIGIENIZAÇÃO", "cat:img006", "Saco para Lixo Forte Up Bag Preto 110L 50UN"],
+  ["AV-041910", ["CAT_005"], "JARRA GRADUADA SANREMO TRANSPARENTE 1L", "UNIDADE", "333903021", "MATERIAL DE COPA E COZINHA", "cat:img007", "Jarra Graduada Sanremo Transparente 1L"],
+  ["AV-041997", ["CAT_006"], "GARRAFA TÉRMICA THERM/WELLPRO INQUEBRÁVEL INOX 1,9L", "UNIDADE", "333903021", "MATERIAL DE COPA E COZINHA", "cat:img008", "Garrafa Térmica Therm/WellPro Inquebrável Inox 1,9L"],
+  ["AV-043908", ["CAT_007"], "PAPEL TOALHA KITCHEN MULTIUSO 2UN", "PACOTE 2 UNIDADES", "333903021", "MATERIAL DE COPA E COZINHA", "cat:img009", "Papel Toalha Kitchen Multiuso 2UN"],
+  ["AV-050734", ["CAT_008"], "COPO CAIRO LONG DRINK 350ML LUVA C/6UN", "CAIXA 6 UNIDADES", "333903021", "MATERIAL DE COPA E COZINHA", "cat:img010", "Copo Cairo Long Drink 350ml Luva c/6UN"],
+  ["AV-100013389", ["CAT_009"], "XÍCARA DE CAPPUCCINO 200ML COM PIRES 16CM BRANCO CX 12UN", "CAIXA 12 UNIDADES", "333903021", "MATERIAL DE COPA E COZINHA", "cat:img011", "Xícara de Cappuccino 200ml com Pires 16cm Branco CX 12UN"],
+  ["AV-100013390", ["CAT_010"], "XÍCARA DE CAFÉ ESPRESSO 80ML COM PIRES BRANCO CX 12UN", "CAIXA 12 UNIDADES", "333903021", "MATERIAL DE COPA E COZINHA", "cat:img012", "Xícara de Café Espresso 80ml com Pires Branco CX 12UN"],
+  ["AV-100013440", ["CAT_011"], "GARRAFA TÉRMICA RUBI PRETA 1L", "UNIDADE", "333903021", "MATERIAL DE COPA E COZINHA", "cat:img013", "Garrafa Térmica Rubi Preta 1L"],
+  ["AV-100013491", ["CAT_012"], "SACO PARA LIXO ALTA RESISTENCIA UP BAG PRETO 60L 100UN", "PACOTE 100 UNIDADES", "333903022", "MATERIAL DE LIMPEZA E PRODUÇÃO DE HIGIENIZAÇÃO", "cat:img014", "Saco para Lixo Alta Resistencia Up Bag Preto 60L 100UN"],
+  ["AV-100014355", ["CAT_013"], "LUVA LÁTEX MEDIX DESCARTÁVEL COM PÓ GG CX 100UN", "CAIXA 100 UNIDADES", "333903028", "MATERIAL DE PROTEÇÃO E SEGURANÇA", "cat:img015", "Luva Látex Medix Descartável com Pó GG CX 100UN"],
+  ["AV-100012510", ["CAT_014"], "LUVA LÁTEX MEDIX DESCARTÁVEL COM PÓ M CX 100UN", "CAIXA 100 UNIDADES", "333903028", "MATERIAL DE PROTEÇÃO E SEGURANÇA", "cat:img016", "Luva Látex Medix Descartável com Pó M CX 100UN"],
+  ["AV-100012511", ["CAT_015"], "LUVA LÁTEX MEDIX DESCARTÁVEL COM PÓ G CX 100UN", "CAIXA 100 UNIDADES", "333903028", "MATERIAL DE PROTEÇÃO E SEGURANÇA", "cat:img017", "Luva Látex Medix Descartável com Pó G CX 100UN"],
+  ["AV-100012512", ["CAT_016"], "LUVA LÁTEX MEDIX DESCARTÁVEL COM PÓ P CX 100UN", "CAIXA 100 UNIDADES", "333903028", "MATERIAL DE PROTEÇÃO E SEGURANÇA", "cat:img018", "Luva Látex Medix Descartável com Pó P CX 100UN"],
+  ["AV-100012711", ["CAT_017"], "FITA CORRETIVA BRANCA CFT1002 5MM X 6M", "UNIDADE", "333903016", "MATERIAL DE EXPEDIENTE", "cat:img019", "Fita Corretiva Branca CFT1002 5mm x 6M"],
+  ["AV-100010161", ["CAT_018"], "CADERNO ESPIRAL CAPA DURA GO OFFICE 200X275MM 96FLS", "UNIDADE", "333903016", "MATERIAL DE EXPEDIENTE", "cat:img020", "Caderno Espiral Capa Dura Go Office 200x275mm 96fls"],
+  ["AV-100011575", ["333903016_74"], "RÉGUA PLÁSTICA 30CM DELLO CRISTAL 1,8MM 30CM", "UNIDADE", "333903016", "MATERIAL DE EXPEDIENTE", "cat:img021", "Régua Plástica 30cm Dello Cristal 1,8mm 30cm"],
+  ["AV-050800", ["CAT_019"], "CANETA MARCA TEXTO GO OFFICE AMARELA", "UNIDADE", "333903016", "MATERIAL DE EXPEDIENTE", "cat:img022", "Caneta Marca Texto Go Office Amarela"],
+  ["AV-050802", ["CAT_020"], "CANETA MARCA TEXTO GO OFFICE VERDE", "UNIDADE", "333903016", "MATERIAL DE EXPEDIENTE", "cat:img023", "Caneta Marca Texto Go Office Verde"],
+  ["AV-050804", ["CAT_021"], "CANETA MARCA TEXTO GO OFFICE ROSA", "UNIDADE", "333903016", "MATERIAL DE EXPEDIENTE", "cat:img024", "Caneta Marca Texto Go Office Rosa"],
+  ["AV-050808", ["333903016_8"], "CANETA RETROPROJETOR CD/DVD GO OFFICE 2MM PRETA", "UNIDADE", "333903016", "MATERIAL DE EXPEDIENTE", "cat:img025", "Caneta Retroprojetor CD/DVD Go Office 2mm Preta"],
+  ["AV-050810", ["CAT_022"], "MARCADOR PARA QUADRO BRANCO GO OFFICE AZUL RECARREGÁVEL", "UNIDADE", "333903016", "MATERIAL DE EXPEDIENTE", "cat:img026", "Marcador para Quadro Branco Go Office Azul Recarregável"],
+  ["AV-050811", ["CAT_023"], "MARCADOR PARA QUADRO BRANCO GO OFFICE PRETO RECARREGÁVEL", "UNIDADE", "333903016", "MATERIAL DE EXPEDIENTE", "cat:img027", "Marcador para Quadro Branco Go Office Preto Recarregável"],
+  ["AV-050812", ["CAT_024"], "MARCADOR PARA QUADRO BRANCO GO OFFICE VERMELHO RECARREGÁVEL", "UNIDADE", "333903016", "MATERIAL DE EXPEDIENTE", "cat:img028", "Marcador para Quadro Branco Go Office Vermelho Recarregável"],
+  ["AV-050813", ["CAT_025"], "MARCADOR PARA QUADRO BRANCO GO OFFICE VERDE RECARREGÁVEL", "UNIDADE", "333903016", "MATERIAL DE EXPEDIENTE", "cat:img029", "Marcador para Quadro Branco Go Office Verde Recarregável"],
+  ["AV-050868", ["333903016_15"], "CLIPS NIQUELADO GO OFFICE N°8/0 CX 25UN", "CAIXA", "333903016", "MATERIAL DE EXPEDIENTE", "cat:img030", "Clips Niquelado Go Office N°8/0 CX 25UN"],
+  ["AV-050870", ["333903016_37"], "EXTRATOR DE GRAMPO GO OFFICE GALVANIZADO", "UNIDADE", "333903016", "MATERIAL DE EXPEDIENTE", "cat:img031", "Extrator de Grampo Go Office Galvanizado"],
+  ["AV-050877", ["CAT_026"], "GRAMPO GO OFFICE 26/6 GALVANIZADO CX 5.000UN", "CAIXA", "333903016", "MATERIAL DE EXPEDIENTE", "cat:img032", "Grampo Go Office 26/6 Galvanizado CX 5.000UN"],
+  ["AV-050883", ["CAT_027"], "PERCEVEJOS LATONADOS GO OFFICE 10MM CX 100UN", "CAIXA 100 UNIDADES", "333903016", "MATERIAL DE EXPEDIENTE", "cat:img033", "Percevejos Latonados Go Office 10mm CX 100UN"],
+  ["AV-050884", ["CAT_028"], "PRENDEDOR DE PAPEL GO OFFICE PRETO 25MM CX 12UN", "CAIXA 12 UNIDADES", "333903016", "MATERIAL DE EXPEDIENTE", "cat:img034", "Prendedor de Papel Go Office Preto 25mm CX 12UN"],
+  ["AV-050887", ["CAT_029"], "PRENDEDOR DE PAPEL GO OFFICE PRETO 51MM CX 12UN", "CAIXA 12 UNIDADES", "333903016", "MATERIAL DE EXPEDIENTE", "cat:img035", "Prendedor de Papel Go Office Preto 51mm CX 12UN"],
+  ["AV-050888", ["CAT_030"], "FITA CREPE SOOPER (GO OFFICE) 18MMX50M PCT 6UN", "PACOTE 6 UNIDADES", "333903016", "MATERIAL DE EXPEDIENTE", "cat:img036", "Fita Crepe Sooper (Go Office) 18mmx50m PCT 6UN"],
+  ["AV-050893", ["333903016_40"], "FITA DUPLA FACE SOOPER (GO OFFICE) 24MMX30M PCT 5UN", "ROLO", "333903016", "MATERIAL DE EXPEDIENTE", "cat:img037", "Fita Dupla Face Sooper (Go Office) 24mmx30m PCT 5UN"],
+  ["AV-051274", ["CAT_031"], "CADERNO 1/4 COSTURADO CAPA DURA CREDEAL AZUL 140X202MM 96FLS", "UNIDADE", "333903016", "MATERIAL DE EXPEDIENTE", "cat:img038", "Caderno 1/4 Costurado Capa Dura Credeal Azul 140X202mm 96fls"],
+  ["AV-052076", ["333903016_43"], "GRAFITE PARA LAPISEIRA GO OFFICE 0.7MM HB TUBO 12UN", "UNIDADE", "333903016", "MATERIAL DE EXPEDIENTE", "cat:img039", "Grafite para Lapiseira Go Office 0.7mm HB Tubo 12UN"],
+  ["AV-052080", ["CAT_032"], "TESOURA GO OFFICE 21CM USO GERAL", "UNIDADE", "333903016", "MATERIAL DE EXPEDIENTE", "cat:img040", "Tesoura Go Office 21cm Uso Geral"],
+  ["AV-052103", ["333903016_42"], "GRAFITE PARA LAPISEIRA GO OFFICE 0.5MM HB TUBO 12UN", "UNIDADE", "333903016", "MATERIAL DE EXPEDIENTE", "cat:img041", "Grafite para Lapiseira Go Office 0.5mm HB Tubo 12UN"],
+  ["AV-052315", ["CAT_033"], "BORRACHA BRANCA COM CINTA PLÁSTICA GO OFFICE", "UNIDADE", "333903016", "MATERIAL DE EXPEDIENTE", "cat:img042", "Borracha Branca com Cinta Plástica Go Office"],
+  ["AV-052330", ["CAT_034"], "COLA LÍQUIDA BRANCA 90G GO OFFICE", "UNIDADE", "333903016", "MATERIAL DE EXPEDIENTE", "cat:img043", "Cola Líquida Branca 90g Go Office"],
+  ["AV-052332", ["333903016_19"], "COLA EM BASTÃO GO OFFICE 40G", "UNIDADE", "333903016", "MATERIAL DE EXPEDIENTE", "cat:img044", "Cola em Bastão Go Office 40g"],
+  ["AV-052334", ["333903016_1"], "APONTADOR DE LÁPIS COM DEPÓSITO GO OFFICE", "UNIDADE", "333903016", "MATERIAL DE EXPEDIENTE", "cat:img045", "Apontador de Lápis com Depósito Go Office"],
+  ["AV-052335", ["333903016_53"], "LAPISEIRA TÉCNICA 0,5MM PRETA GO OFFICE", "01 UNIDADE", "333903016", "MATERIAL DE EXPEDIENTE", "cat:img046", "Lapiseira Técnica 0,5mm Preta Go Office"],
+  ["AV-052336", ["333903016_54"], "LAPISEIRA TÉCNICA 0,7MM AZUL GO OFFICE", "01 UNIDADE", "333903016", "MATERIAL DE EXPEDIENTE", "cat:img047", "Lapiseira Técnica 0,7mm Azul Go Office"],
+  ["AV-053603", ["CAT_035"], "BLOCO ADESIVO GO OFFICE 38X50MM AMARELO 4UN", "PACOTE 4 UNIDADES", "333903016", "MATERIAL DE EXPEDIENTE", "cat:img048", "Bloco Adesivo Go Office 38x50mm Amarelo 4UN"],
+  ["AV-053604", ["CAT_036"], "BLOCO ADESIVO GO OFFICE 38X50MM NEON 4UN", "PACOTE 4 UNIDADES", "333903016", "MATERIAL DE EXPEDIENTE", "cat:img049", "Bloco Adesivo Go Office 38x50mm Neon 4UN"],
+  ["AV-045145", ["333903016_64"], "PAPEL A4 BR GO OFFICE 75G 500FL CERTFSCMISTO70% CU COC855709", "PACOTE", "333903016", "MATERIAL DE EXPEDIENTE", "cat:img050", "Papel A4 BR Go Office 75g 500fl CertFSCMisto70% CU COC855709"],
+  ["AV-044597", ["CAT_037"], "FITA ADESIVA SOOPER (GO OFFICE) TRANSPARENTE 12MMX50M 6UN", "PACOTE 6 UNIDADES", "333903016", "MATERIAL DE EXPEDIENTE", "cat:img051", "Fita Adesiva Sooper (Go Office) Transparente 12mmx50m 6UN"],
+  ["AV-044600", ["CAT_038"], "FITA ADESIVA SOOPER/GO OFFICE TRANSPARENTE 48MMX50M 4UN", "PACOTE 4 UNIDADES", "333903016", "MATERIAL DE EXPEDIENTE", "cat:img052", "Fita Adesiva Sooper/Go Office Transparente 48mmx50m 4UN"],
+  ["AV-043252", ["CAT_039"], "CLIPS GALVANIZADO GO OFFICE 2/0 FIO 1,00MM TRAD. CX 100UN", "CAIXA 100 UNIDADES", "333903016", "MATERIAL DE EXPEDIENTE", "cat:img053", "Clips Galvanizado Go Office 2/0 Fio 1,00mm Trad. CX 100UN"],
+  ["AV-043394", ["CAT_040"], "ESTILETE PLÁSTICO GO OFFICE 18MM LÂMINA LARGA", "UNIDADE", "333903016", "MATERIAL DE EXPEDIENTE", "cat:img054", "Estilete Plástico Go Office 18mm Lâmina Larga"],
+  ["AV-043415", ["CAT_041"], "BLOCO ADESIVO GO OFFICE 75X100MM AMARELO", "UNIDADE", "333903016", "MATERIAL DE EXPEDIENTE", "cat:img055", "Bloco Adesivo Go Office 75x100mm Amarelo"],
+  ["AV-043421", ["CAT_042"], "GRAMPEADOR METÁLICO GO OFFICE MÉDIO", "UNIDADE", "333903016", "MATERIAL DE EXPEDIENTE", "cat:img056", "Grampeador Metálico Go Office Médio"],
+  ["AV-043604", ["CAT_043"], "CALCULADORA DE MESA GO OFFICE 12 DÍGITOS", "UNIDADE", "333903016", "MATERIAL DE EXPEDIENTE", "cat:img057", "Calculadora de Mesa Go Office 12 dígitos"],
+  ["AV-039933", ["CAT_044"], "CLIPS GALVANIZADO GO OFFICE 4/0 FIO 1,00MM LEVE CX 50UN", "CAIXA 50 UNIDADES", "333903016", "MATERIAL DE EXPEDIENTE", "cat:img058", "Clips Galvanizado Go Office 4/0 Fio 1,00mm Leve CX 50UN"],
+  ["AV-040072", ["CAT_045"], "ARQUIVO MORTO GO OFFICE 392X185X300MM BRANCO 10UN", "PACOTE 10 UNIDADES", "333903016", "MATERIAL DE EXPEDIENTE", "cat:img059", "Arquivo Morto Go Office 392x185x300mm Branco 10UN"],
+  ["AV-040346", ["CAT_046"], "QUADRO BRANCO GO OFFICE SUPERFÍCIE U.V 120X90CM ALUMÍNIO", "UNIDADE", "333903016", "MATERIAL DE EXPEDIENTE", "cat:img060", "Quadro Branco Go Office Superfície U.V 120x90cm Alumínio"],
+  ["AV-040347", ["CAT_047"], "QUADRO BRANCO GO OFFICE SUPERFÍCIE U.V 90X60CM ALUMÍNIO", "UNIDADE", "333903016", "MATERIAL DE EXPEDIENTE", "cat:img061", "Quadro Branco Go Office Superfície U.V 90x60cm Alumínio"],
+  ["AV-040394", ["333903016_0"], "APAGADOR DE QUADRO BRANCO GO OFFICE 13X4X2,3CM EVA", "UNIDADE", "333903016", "MATERIAL DE EXPEDIENTE", "cat:img062", "Apagador de Quadro Branco Go Office 13x4x2,3cm EVA"],
+  ["AV-046308", ["CAT_048"], "ARQUIVO MORTO GO OFFICE 360X130X250MM BRANCO 10UN", "PACOTE 10 UNIDADES", "333903016", "MATERIAL DE EXPEDIENTE", "cat:img063", "Arquivo Morto Go Office 360x130x250mm Branco 10UN"],
+  ["AV-046371", ["CAT_049"], "PASTA ABA E ELÁSTICO GO OFFICE OFÍCIO 20MM CRISTAL", "UNIDADE", "333903016", "MATERIAL DE EXPEDIENTE", "cat:img064", "Pasta Aba e Elástico Go Office Ofício 20mm Cristal"],
+  ["AV-046388", ["CAT_050"], "PASTA ABA E ELÁSTICO GO OFFICE OFÍCIO SEM LOMBO CRISTAL", "UNIDADE", "333903016", "MATERIAL DE EXPEDIENTE", "cat:img065", "Pasta Aba e Elástico Go Office Ofício sem Lombo Cristal"],
+  ["AV-046397", ["333903016_71"], "PASTA L GO OFFICE OFÍCIO CRISTAL PCT 10UN", "UNIDADE", "333903016", "MATERIAL DE EXPEDIENTE", "cat:img066", "Pasta L Go Office Ofício Cristal PCT 10UN"],
+  ["AV-046628", ["333903016_69"], "PASTA GRAMPO GO OFFICE TRILHO CRISTAL PCT 10UN", "UNIDADE", "333903016", "MATERIAL DE EXPEDIENTE", "cat:img067", "Pasta Grampo Go Office Trilho Cristal PCT 10UN"],
+  ["AV-049507", ["CAT_051"], "PASTA AZ CHIES LE OFÍCIO CLASSIC PRETA REF 1062 C/1UN", "UNIDADE", "333903016", "MATERIAL DE EXPEDIENTE", "cat:img068", "Pasta AZ Chies LE Ofício Classic Preta Ref 1062 c/1UN"],
+  ["AV-049651", ["CAT_052"], "PORTA CANETA TRIPLO CRISTAL", "UNIDADE", "333903016", "MATERIAL DE EXPEDIENTE", "cat:img069", "Porta Caneta Triplo Cristal"],
+  ["AV-028353", ["CAT_053"], "CLIPS GALVANIZADO GO OFFICE 4/0 FIO 1,10MM CX 50UN", "CAIXA 50 UNIDADES", "333903016", "MATERIAL DE EXPEDIENTE", "cat:img070", "Clips Galvanizado Go Office 4/0 Fio 1,10mm CX 50UN"],
+  ["AV-029618", ["CAT_054"], "CANETA ESFEROGRÁFICA COMPACTOR ECONOMIC 1.0MM AZUL", "UNIDADE", "333903016", "MATERIAL DE EXPEDIENTE", "cat:img071", "Caneta Esferográfica Compactor Economic 1.0mm Azul"],
+  ["AV-029623", ["CAT_055"], "CANETA ESFEROGRÁFICA COMPACTOR ECONOMIC 1.0MM PRETA", "UNIDADE", "333903016", "MATERIAL DE EXPEDIENTE", "cat:img072", "Caneta Esferográfica Compactor Economic 1.0mm Preta"],
+  ["AV-029625", ["CAT_056"], "CANETA ESFEROGRÁFICA COMPACTOR ECONOMIC 1.0MM VERMELHA", "UNIDADE", "333903016", "MATERIAL DE EXPEDIENTE", "cat:img073", "Caneta Esferográfica Compactor Economic 1.0mm Vermelha"],
+  ["AV-001564", ["333903016_50"], "GRAMPO TRILHO DELLO 195X58MM BRANCO PCT 50UN", "PACOTE", "333903016", "MATERIAL DE EXPEDIENTE", "cat:img074", "Grampo Trilho Dello 195x58mm Branco PCT 50UN"],
+  ["AV-001620", ["CAT_057"], "PASTA CATÁLOGO OFÍCIO ACP PRETA 0,06M COM VISOR 100 ENV.", "UNIDADE", "333903016", "MATERIAL DE EXPEDIENTE", "cat:img075", "Pasta Catálogo Ofício ACP Preta 0,06m com Visor 100 Env."],
+  ["AV-001686", ["333903016_26"], "CORRETIVO LÍQUIDO BIC ECOLUTIONS BASE ÁGUA 18ML", "UNIDADE", "333903016", "MATERIAL DE EXPEDIENTE", "cat:img076", "Corretivo Líquido Bic Ecolutions Base Água 18ml"],
+  ["AV-006674", ["CAT_058"], "ELÁSTICO DE BORRACHA PREMIER NO 18 PCT 120UN", "PACOTE 120 UNIDADES", "333903016", "MATERIAL DE EXPEDIENTE", "cat:img077", "Elástico de Borracha Premier No 18 PCT 120UN"],
+  ["AV-007053", ["333903016_56"], "LIVRO PROTOCOLO SD ANIMATIVA 152X216MM 104FLS", "UNIDADE", "333903016", "MATERIAL DE EXPEDIENTE", "cat:img078", "Livro Protocolo SD Animativa 152x216mm 104fls"],
+  ["AV-007684", ["CAT_059"], "LIVRO ATA SD ANIMATIVA 196X295MM 100FLS", "UNIDADE", "333903016", "MATERIAL DE EXPEDIENTE", "cat:img079", "Livro Ata SD Animativa 196x295mm 100fls"],
+  ["AV-031630", ["CAT_060"], "PERFURADOR GO OFFICE GO5867 30FLS", "UNIDADE", "333903016", "MATERIAL DE EXPEDIENTE", "cat:img080", "Perfurador Go Office GO5867 30fls"],
+  ["AV-031955", ["CAT_061"], "BLOCO ADESIVO GO OFFICE 75X100MM LARANJA FLUOR", "UNIDADE", "333903016", "MATERIAL DE EXPEDIENTE", "cat:img081", "Bloco Adesivo Go Office 75x100mm Laranja Fluor"],
+  ["AV-031959", ["CAT_062"], "BLOCO ADESIVO GO OFFICE 75X100MM ROSA PASTEL", "UNIDADE", "333903016", "MATERIAL DE EXPEDIENTE", "cat:img082", "Bloco Adesivo Go Office 75x100mm Rosa Pastel"],
+  ["AV-031961", ["CAT_063"], "BLOCO ADESIVO GO OFFICE 75X100MM AZUL PASTEL", "UNIDADE", "333903016", "MATERIAL DE EXPEDIENTE", "cat:img083", "Bloco Adesivo Go Office 75x100mm Azul Pastel"],
+  ["AV-035970", ["333903016_49"], "GRAMPO TRILHO DELLO ESTENDIDO 300X9X112MM BRANCO PCT 50UN", "PACOTE", "333903016", "MATERIAL DE EXPEDIENTE", "cat:img084", "Grampo Trilho Dello Estendido 300x9x112mm Branco PCT 50UN"],
+  ["AV-036492", ["333903016_29"], "ENVELOPE SACO KRAFT NATURAL 310X410MM PCT 100UN", "UNIDADE", "333903016", "MATERIAL DE EXPEDIENTE", "cat:img085", "Envelope Saco Kraft Natural 310x410mm PCT 100UN"],
+  ["AV-036537", ["333903016_30"], "ENVELOPE AUTOCOL SCRITY KRAFT NATURAL 240X340MM 80G CX 100UN", "PACOTE", "333903016", "MATERIAL DE EXPEDIENTE", "cat:img086", "Envelope Autocol Scrity Kraft Natural 240x340mm 80g CX 100UN"],
+  ["AV-036891", ["333903016_52"], "LÁPIS GRAFITE HB PRETO REDONDO", "UNIDADE", "333903016", "MATERIAL DE EXPEDIENTE", "cat:img087", "Lápis Grafite HB Preto Redondo"],
+  ["AV-037151", ["CAT_064"], "PASTA AZ CHIES LE OFÍCIO LINHA ECONOMIC", "UNIDADE", "333903016", "MATERIAL DE EXPEDIENTE", "cat:img088", "Pasta AZ Chies LE Ofício Linha Economic"],
+  ["AV-037152", ["333903016_67"], "PASTA AZ CHIES LL OFÍCIO LINHA ECONOMIC", "UNIDADE", "333903016", "MATERIAL DE EXPEDIENTE", "cat:img089", "Pasta AZ Chies LL Ofício Linha Economic"],
+  ["AV-037291", ["CAT_065"], "PAPEL VERGÊ OFF PAPER A4 180G BRANCO PCT 50FLS", "PACOTE 50 FOLHAS", "333903016", "MATERIAL DE EXPEDIENTE", "cat:img090", "Papel Vergê Off Paper A4 180g Branco PCT 50fls"],
+  ["AV-050709", ["CAT_066"], "BATERIA ALCALINA GO TECH 9V 6LR61", "UNIDADE", "333903026", "MATERIAL ELÉTRICO E ELETRÔNICO", "cat:img091", "Bateria Alcalina Go Tech 9V 6LR61"],
+  ["AV-050711", ["333903026_7", "333903026_8"], "PILHA ALCALINA GO TECH AA LR6 PEQUENA 4UN", "UNIDADE", "333903026", "MATERIAL ELÉTRICO E ELETRÔNICO", "cat:img092", "Pilha Alcalina Go Tech AA LR6 Pequena 4UN"],
+  ["AV-050714", ["333903026_9", "333903026_10"], "PILHA ALCALINA GO TECH AAA LR03 PALITO 4UN", "UNIDADE", "333903026", "MATERIAL ELÉTRICO E ELETRÔNICO", "cat:img093", "Pilha Alcalina Go Tech AAA LR03 Palito 4UN"],
+  ["AV-050716", ["CAT_067"], "BATERIA DE LÍTIO GO TECH CR2032 3V MOEDA 5UN", "PACOTE", "333903026", "MATERIAL ELÉTRICO E ELETRÔNICO", "cat:img094", "Bateria de Lítio Go Tech CR2032 3V Moeda 5UN"],
+  ["AV-100013212", ["CAT_068"], "CARREGADOR DE PILHAS AA/AAA/9V FLEX FX-C16-4P BIVOLT C/4PAA", "UNIDADE", "333903026", "MATERIAL ELÉTRICO E ELETRÔNICO", "cat:img095", "Carregador de Pilhas AA/AAA/9V Flex FX-C16-4P Bivolt C/4PAA"],
+  ["AV-100013438", ["CAT_069"], "PILHA RECARREGÁVEL AA 2900MAH FLEX FX-AA29B2 2UN", "PACOTE 2 UNIDADES", "333903026", "MATERIAL ELÉTRICO E ELETRÔNICO", "cat:img096", "Pilha Recarregável AA 2900Mah Flex FX-AA29B2 2UN"],
+  ["AV-031378", ["333903007_1"], "ADOÇANTE LÍQUIDO ZERO CAL SUCRALOSE 100ML", "UNIDADE", "333903007", "GÊNEROS DE ALIMENTAÇÃO", "cat:img097", "Adoçante Líquido Zero Cal Sucralose 100ml"],
+  ["AV-100012451", ["CAT_070"], "CAFÉ EM PÓ 500G", "UNIDADE", "333903007", "GÊNEROS DE ALIMENTAÇÃO", "cat:img098", "Café em Pó Pacaembu Superior Vácuo 500g"],
+  ["AV-050733", ["333903007_0"], "AÇÚCAR CRISTAL ALTO ALEGRE 5KG", "SACO 5 QUILOGRAMAS", "333903007", "GÊNEROS DE ALIMENTAÇÃO", "cat:img099", "Açúcar Cristal Alto Alegre 5Kg"],
+  ["AV-054835", ["CAT_071"], "FIBRA PERFECT PRO LIMPEZA PESADA VERDE PCT 10UN", "PACOTE 10 UNIDADES", "333903022", "MATERIAL DE LIMPEZA E PRODUÇÃO DE HIGIENIZAÇÃO", "cat:img100", "Fibra Perfect Pro Limpeza Pesada Verde PCT 10UN"],
+  ["AV-053895", ["CAT_072"], "LIXEIRA PLÁSTICA BRANCA COM PEDAL WITE 15 LITROS", "UNIDADE", "333903022", "MATERIAL DE LIMPEZA E PRODUÇÃO DE HIGIENIZAÇÃO", "cat:img101", "Lixeira Plástica Branca com pedal Wite 15 litros"],
+  ["AV-100011803", ["CAT_073"], "ESPANADOR DE PÓ SINTÉTICO BETTANIN", "UNIDADE", "333903022", "MATERIAL DE LIMPEZA E PRODUÇÃO DE HIGIENIZAÇÃO", "cat:img102", "Espanador de Pó Sintético Bettanin"],
+  ["AV-100011824", ["CAT_074"], "BALDE PLÁSTICO SHANGRILA PRETO 15L", "UNIDADE", "333903022", "MATERIAL DE LIMPEZA E PRODUÇÃO DE HIGIENIZAÇÃO", "cat:img103", "Balde Plástico Shangrila Preto 15L"],
+  ["AV-100013540", ["CAT_075"], "BARBANTE DE ALGODÃO CRU N°6", "UNIDADE", "333903019", "MATERIAL DE ACONDICIONAMENTO E EMBALAGEM", "cat:img104", "Barbante de Algodão Cru N°6"],
+  ["AV-100013549", ["CAT_076"], "PÁ DE LIXO COM CABO 80CM SANCHES", "UNIDADE", "333903022", "MATERIAL DE LIMPEZA E PRODUÇÃO DE HIGIENIZAÇÃO", "cat:img105", "Pá de Lixo com Cabo 80cm Sanches"],
+  ["AV-100013546", ["CAT_077"], "RODO ALUMÍNIO SANCHES 100CM COM CABO 1,30M", "UNIDADE", "333903022", "MATERIAL DE LIMPEZA E PRODUÇÃO DE HIGIENIZAÇÃO", "cat:img106", "Rodo Alumínio Sanches 100cm com Cabo 1,30m"],
+  ["AV-038061", ["CAT_078"], "FLANELA EVERCLEAN (PROFI) 0,28X0,38M BRANCA PCT 6UN", "PACOTE 6 UNIDADES", "333903022", "MATERIAL DE LIMPEZA E PRODUÇÃO DE HIGIENIZAÇÃO", "cat:img107", "Flanela Everclean (Profi) 0,28x0,38m Branca PCT 6UN"],
+  ["AV-009663", ["CAT_079"], "DISCO POLIDOR BETTANIN AMARELO 410MM", "UNIDADE", "333903022", "MATERIAL DE LIMPEZA E PRODUÇÃO DE HIGIENIZAÇÃO", "cat:img108", "Disco Polidor Bettanin Amarelo 410mm"],
+  ["AV-009664", ["CAT_080"], "DISCO POLIDOR BETTANIN AMARELO 510MM", "UNIDADE", "333903022", "MATERIAL DE LIMPEZA E PRODUÇÃO DE HIGIENIZAÇÃO", "cat:img109", "Disco Polidor Bettanin Amarelo 510mm"],
+  ["AV-011033", ["CAT_081"], "ESCOVA USO GERAL BETTANIN", "UNIDADE", "333903022", "MATERIAL DE LIMPEZA E PRODUÇÃO DE HIGIENIZAÇÃO", "cat:img110", "Escova Uso Geral Bettanin"],
+  ["AV-006756", ["CAT_082"], "LIXEIRA PLÁSTICA PRETO 15L", "UNIDADE", "333903022", "MATERIAL DE LIMPEZA E PRODUÇÃO DE HIGIENIZAÇÃO", "cat:img111", "Lixeira Plástica Preto 15L"],
+  ["AV-050614", ["CAT_083"], "ESCOVA SANTA MARIA OVAL", "UNIDADE", "333903022", "MATERIAL DE LIMPEZA E PRODUÇÃO DE HIGIENIZAÇÃO", "cat:img112", "Escova Santa Maria Oval"],
+  ["AV-050616", ["CAT_084"], "ESCOVA SANTA MARIA VASO SANITÁRIO COM SUPORTE", "UNIDADE", "333903022", "MATERIAL DE LIMPEZA E PRODUÇÃO DE HIGIENIZAÇÃO", "cat:img113", "Escova Santa Maria Vaso Sanitário com Suporte"],
+  ["AV-050628", ["CAT_085"], "DESENTUPIDOR DE PIA SANTA MARIA", "UNIDADE", "333903022", "MATERIAL DE LIMPEZA E PRODUÇÃO DE HIGIENIZAÇÃO", "cat:img114", "Desentupidor de Pia Santa Maria"],
+  ["AV-050629", ["CAT_086"], "DESENTUPIDOR DE VASO SANITÁRIO SANTA MARIA", "UNIDADE", "333903022", "MATERIAL DE LIMPEZA E PRODUÇÃO DE HIGIENIZAÇÃO", "cat:img115", "Desentupidor de Vaso Sanitário Santa Maria"],
+  ["AV-050633", ["CAT_087"], "RODO PLÁSTICO SANTA MARIA 0,40M SEM CABO", "UNIDADE", "333903022", "MATERIAL DE LIMPEZA E PRODUÇÃO DE HIGIENIZAÇÃO", "cat:img116", "Rodo Plástico Santa Maria 0,40m sem Cabo"],
+  ["AV-050634", ["CAT_088"], "RODO PLÁSTICO SANTA MARIA 0,60M SEM CABO", "UNIDADE", "333903022", "MATERIAL DE LIMPEZA E PRODUÇÃO DE HIGIENIZAÇÃO", "cat:img117", "Rodo Plástico Santa Maria 0,60m sem Cabo"],
+  ["AV-050637", ["333903022_2"], "ESPONJA ESFRELUX LAVA LOUÇAS ANTI BACTÉRIA", "UNIDADE", "333903022", "MATERIAL DE LIMPEZA E PRODUÇÃO DE HIGIENIZAÇÃO", "cat:img118", "Esponja Esfrelux Lava Louças Anti Bactéria"],
+  ["AV-046881", ["CAT_089"], "LÃ DE AÇO ASSOLAN PCT 8UN", "PACOTE 8 UNIDADES", "333903022", "MATERIAL DE LIMPEZA E PRODUÇÃO DE HIGIENIZAÇÃO", "cat:img119", "Lã de Aço Assolan PCT 8UN"],
+  ["AV-046913", ["CAT_090"], "RODO LIMPA VIDROS PROFI 39 CM", "UNIDADE", "333903022", "MATERIAL DE LIMPEZA E PRODUÇÃO DE HIGIENIZAÇÃO", "cat:img120", "Rodo Limpa Vidros Profi 39 cm"],
+  ["AV-049030", ["CAT_091"], "FITA ISOLANTE SCOTCH 3M 19MM X 10M PRETA", "UNIDADE", "333903026", "MATERIAL ELÉTRICO E ELETRÔNICO", "cat:img121", "Fita Isolante Scotch 3M 19mm x 10m Preta"],
+  ["AV-040672", ["CAT_092"], "PANO DE CHÃO EVERCLEAN (PROFI) BR 140G 0,50X0,70M PCT 3UN", "PACOTE 3 UNIDADES", "333903022", "MATERIAL DE LIMPEZA E PRODUÇÃO DE HIGIENIZAÇÃO", "cat:img122", "Pano de Chão Everclean (Profi) BR 140g 0,50x0,70m PCT 3UN"],
+  ["AV-045135", ["CAT_093"], "PAPEL TOALHA INTERF SOFTPAPER BASIC FS 24G CX 2.000UN", "CAIXA 2.000 UNIDADES", "333903022", "MATERIAL DE LIMPEZA E PRODUÇÃO DE HIGIENIZAÇÃO", "cat:img123", "Papel Toalha Interf Softpaper Basic FS 24g CX 2.000UN"],
+  ["AV-020432", ["CAT_094"], "PAPEL HIGIÊNICO ROLO 250M SOFTPAPER VIP FD 28G CX 8UN", "CAIXA 8 UNIDADES", "333903022", "MATERIAL DE LIMPEZA E PRODUÇÃO DE HIGIENIZAÇÃO", "cat:img124", "Papel Higiênico Rolo 250m Softpaper Vip FD 28g CX 8UN"],
+  ["AV-030181", ["CAT_095"], "DISPENSER SOFTPAPER TOALHA BOBINA ALAVANCA", "UNIDADE", "333903022", "MATERIAL DE LIMPEZA E PRODUÇÃO DE HIGIENIZAÇÃO", "cat:img125", "Dispenser Softpaper Toalha Bobina Alavanca"],
+  ["AV-100010413", ["CAT_096"], "DISPENSER SABONETE LÍQUIDO 800ML", "UNIDADE", "333903022", "MATERIAL DE LIMPEZA E PRODUÇÃO DE HIGIENIZAÇÃO", "cat:img126", "Dispenser Sabonete Líquido 800ml"],
+  ["AV-100012716", ["CAT_097"], "PAPEL TOALHA BOBINA 200M SOFTPAPER VIP FS 30G FD 6UN", "FARDO 6 UNIDADES", "333903022", "MATERIAL DE LIMPEZA E PRODUÇÃO DE HIGIENIZAÇÃO", "cat:img127", "Papel Toalha Bobina 200m Softpaper Vip FS 30g FD 6UN"],
+  ["AV-054574", ["CAT_098"], "PAPEL HIGIÊNICO ELITE FOLHA DUPLA FD 4UN", "FARDO 4 UNIDADES", "333903022", "MATERIAL DE LIMPEZA E PRODUÇÃO DE HIGIENIZAÇÃO", "cat:img128", "Papel Higiênico Elite Folha Dupla FD 4UN"],
+  ["AV-054926", ["CAT_099"], "SABÃO EM PÓ TIXAN YPÊ PRIMAVERA 4KG", "UNIDADE", "333903022", "MATERIAL DE LIMPEZA E PRODUÇÃO DE HIGIENIZAÇÃO", "cat:img129", "Sabão em Pó Tixan Ypê Primavera 4Kg"],
+  ["AV-046246", ["CAT_100"], "SABÃO EM PÓ YPÊ PRIMAVERA 800G", "UNIDADE", "333903022", "MATERIAL DE LIMPEZA E PRODUÇÃO DE HIGIENIZAÇÃO", "cat:img130", "Sabão em Pó Ypê Primavera 800g"],
+  ["AV-052007", ["CAT_101"], "DETERGENTE LAVA LOUÇAS ESFRELUX NEUTRO 500ML", "UNIDADE", "333903022", "MATERIAL DE LIMPEZA E PRODUÇÃO DE HIGIENIZAÇÃO", "cat:img131", "Detergente Lava Louças Esfrelux Neutro 500ml"],
+  ["AV-100013248", ["CAT_102"], "ÁLCOOL ISOPROPÍLICO 99,8% IMPLASTEC 1L", "UNIDADE", "333903022", "MATERIAL DE LIMPEZA E PRODUÇÃO DE HIGIENIZAÇÃO", "cat:img132", "Álcool Isopropílico 99,8% Implastec 1L"],
+  ["AV-100013254", ["CAT_103"], "SABONETE LIQUIDO AUDAX KLYNE ERVA DOCE VERDE 5L", "UNIDADE", "333903022", "MATERIAL DE LIMPEZA E PRODUÇÃO DE HIGIENIZAÇÃO", "cat:img133", "Sabonete Liquido Audax Klyne Erva Doce Verde 5L"],
+  ["AV-100011630", ["CAT_104"], "SABÃO EM BARRA YPÊ CÔCO 160G", "UNIDADE", "333903022", "MATERIAL DE LIMPEZA E PRODUÇÃO DE HIGIENIZAÇÃO", "cat:img134", "Sabão em Barra Ypê Côco 160g"],
+  ["AV-100011633", ["CAT_105"], "SABÃO EM BARRA YPÊ NEUTRO 160G", "UNIDADE", "333903022", "MATERIAL DE LIMPEZA E PRODUÇÃO DE HIGIENIZAÇÃO", "cat:img135", "Sabão em Barra Ypê Neutro 160g"],
+  ["AV-100012026", ["CAT_106"], "LIMPA VIDROS FACILITA 500ML", "UNIDADE", "333903022", "MATERIAL DE LIMPEZA E PRODUÇÃO DE HIGIENIZAÇÃO", "cat:img136", "Limpa Vidros Facilita 500ml"],
+  ["AV-100012028", ["CAT_107"], "LIMPADOR MULTIUSO AUDAX FACILITA TRADICIONAL 500ML", "UNIDADE", "333903022", "MATERIAL DE LIMPEZA E PRODUÇÃO DE HIGIENIZAÇÃO", "cat:img137", "Limpador Multiuso Audax Facilita Tradicional 500ml"],
+  ["AV-100012336", ["CAT_108"], "LUSTRA MÓVEIS AZULIM LAVANDA 200ML", "UNIDADE", "333903022", "MATERIAL DE LIMPEZA E PRODUÇÃO DE HIGIENIZAÇÃO", "cat:img138", "Lustra Móveis Azulim Lavanda 200ml"],
+  ["AV-100013507", ["CAT_109"], "ALCOOL GEL 70O PUMP ALL CLEAN 1L", "UNIDADE", "333903022", "MATERIAL DE LIMPEZA E PRODUÇÃO DE HIGIENIZAÇÃO", "cat:img139", "Alcool Gel 70o Pump All Clean 1L"],
+  ["AV-030886", ["CAT_110"], "HIPOCLORITO DE SÓDIO 5% 108 POWER BBN 5L", "UNIDADE", "333903022", "MATERIAL DE LIMPEZA E PRODUÇÃO DE HIGIENIZAÇÃO", "cat:img140", "Hipoclorito de Sódio 5% 108 Power BBN 5L"],
+  ["AV-034413", ["CAT_111"], "DESINFETANTE AUDAX FACILITA PINHO FRESH 2L", "UNIDADE", "333903022", "MATERIAL DE LIMPEZA E PRODUÇÃO DE HIGIENIZAÇÃO", "cat:img141", "Desinfetante Audax Facilita Pinho Fresh 2L"],
+  ["AV-034501", ["CAT_112"], "DESODORIZADOR BOM AR CAMPOS DE LAVANDA 360ML", "UNIDADE", "333903022", "MATERIAL DE LIMPEZA E PRODUÇÃO DE HIGIENIZAÇÃO", "cat:img142", "Desodorizador Bom Ar Campos de Lavanda 360ml"],
+  ["AV-033472", ["CAT_113"], "CERA ACRÍLICA AUDAX BUTTERFLY 2EM1 5L", "UNIDADE", "333903022", "MATERIAL DE LIMPEZA E PRODUÇÃO DE HIGIENIZAÇÃO", "cat:img143", "Cera Acrílica Audax Butterfly 2em1 5L"],
+  ["AV-038545", ["CAT_114"], "ÁGUA SANITÁRIA YPÊ 1L", "UNIDADE", "333903022", "MATERIAL DE LIMPEZA E PRODUÇÃO DE HIGIENIZAÇÃO", "cat:img144", "Água Sanitária Ypê 1L"],
+  ["AV-029678", ["CAT_115"], "DESINFETANTE YPÊ EUCALIPTO 500ML", "UNIDADE", "333903022", "MATERIAL DE LIMPEZA E PRODUÇÃO DE HIGIENIZAÇÃO", "cat:img145", "Desinfetante Ypê Eucalipto 500ml"],
+  ["AV-040253", ["CAT_116"], "POLIDOR DE METAIS SPARTAN BRASS POLISH 1L", "UNIDADE", "333903022", "MATERIAL DE LIMPEZA E PRODUÇÃO DE HIGIENIZAÇÃO", "cat:img146", "Polidor de Metais Spartan Brass Polish 1L"],
+  ["AV-100013515", ["CAT_117"], "DESINFETANTE USO GERAL CREO LINHAL 900ML", "UNIDADE", "333903022", "MATERIAL DE LIMPEZA E PRODUÇÃO DE HIGIENIZAÇÃO", "cat:img147", "Desinfetante Uso Geral Creo Linhal 900ML"],
+  ["AV-100013548", ["CAT_118"], "VASSOURA PIAÇAVA COM CABO PLASTIFICADO 130CM", "UNIDADE", "333903022", "MATERIAL DE LIMPEZA E PRODUÇÃO DE HIGIENIZAÇÃO", "cat:img148", "Vassoura Piaçava com Cabo Plastificado 130cm"]
+];
