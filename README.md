@@ -3,6 +3,33 @@
 > **Endereço do site:** `https://SEU-USUARIO.github.io/NOME-DO-REPOSITORIO/`
 > Esta página é o código. O site fica no endereço acima, depois de ativar o GitHub Pages (Parte 1).
 
+## Versão 41 – indicadores no Dashboard e comparação entre meses
+
+### Indicadores no Dashboard
+Em **Relatórios › Dashboard com gráficos**, acima dos gráficos, aparecem os mesmos indicadores da Visão geral, calculados com os filtros dos relatórios:
+- **pedidos no filtro**, **aguardando ação**, **unidades solicitadas** e **unidades atendidas**;
+- em cada um, a **variação em relação ao período anterior equivalente** (ex.: "▲ +71% · antes: 7");
+- logo abaixo, as datas do período usado na comparação.
+
+O período anterior é escolhido assim (vale também na Visão geral):
+- **meses inteiros** (ex.: setembro a novembro): os mesmos tantos meses imediatamente antes (junho a agosto);
+- **mês atual até hoje** (ex.: 1º a 26/11): os mesmos dias do mês anterior (1º a 26/10);
+- **Este ano**: o mesmo período do ano anterior;
+- outros períodos: a mesma quantidade de dias imediatamente antes.
+
+Os indicadores também vão para o **PDF do dashboard**.
+
+### Comparar meses
+Acima dos filtros dos relatórios (tabela e dashboard), a faixa **Comparar meses** escolhe o período em meses inteiros:
+- atalhos: **3 meses**, **6 meses**, **12 meses** (até o mês atual), **Este ano** e **Ano anterior**;
+- ou o **mês inicial** e o **mês final**, nas listas "De … até …".
+
+Com o período escolhido:
+- **Dashboard:** o novo gráfico **Evolução mês a mês** mostra cada mês, com as **unidades solicitadas e atendidas** em barras e o **número de pedidos** numa linha. Ao passar o mouse, mostra a variação em relação ao mês anterior. O subtítulo traz a variação do último mês.
+- **Relatórios em tabela:** o novo relatório **Evolução mês a mês** (os atalhos já o selecionam) traz uma linha por mês: pedidos, variação de pedidos, solicitado, atendido, variação do atendido, taxa de atendimento, recusados, materiais diferentes e setores. Também mostra os números principais (média de pedidos por mês, mês com mais pedidos, último mês em relação ao anterior) e o gráfico. Exporta para Excel e PDF.
+- Os demais filtros (setor, status, natureza e material) valem para a comparação.
+- O gráfico Evolução mês a mês também pode ser usado no link do Looker Studio (opção "Só: Evolução mês a mês").
+
 ## Versão 40 – novo visual, códigos AV do Catálogo GOV ES e novos relatórios
 
 ### Códigos do Catálogo GOV ES (AV), em verde
@@ -52,7 +79,7 @@ Em **Relatórios › Relatórios em tabela › Posição do estoque**, os materi
 
 ## Relatórios em tabela: carregam ao escolher
 
-Em **Relatórios › Relatórios em tabela**, o relatório e o gráfico carregam assim que você escolhe um dos 9 quadros, ao mudar um filtro ou ao marcar "Incluir gráfico" ou "Incluir imagens". Não há botão "Gerar relatório". Os botões **Baixar Excel**, **Baixar PDF** e **Imprimir** ficam habilitados sozinhos.
+Em **Relatórios › Relatórios em tabela**, o relatório e o gráfico carregam assim que você escolhe um dos 10 quadros, ao mudar um filtro ou ao marcar "Incluir gráfico" ou "Incluir imagens". Não há botão "Gerar relatório". Os botões **Baixar Excel**, **Baixar PDF** e **Imprimir** ficam habilitados sozinhos.
 
 Cada relatório mostra:
 - **Cabeçalho** com o título, os filtros e o número de linhas.
@@ -133,11 +160,12 @@ A aba **Relatórios** tem dois modos, com os mesmos filtros.
 - material, digitando o código ou o nome;
 - botão **Limpar filtros**.
 
-**Relatórios em tabela:** 9 relatórios (os 7 de antes, mais **Tempo de atendimento** e **Reposição de estoque**). Com **Incluir gráfico** marcado, cada relatório mostra um gráfico próprio, que vai junto para o PDF (na primeira página) e para o Excel (aba "Gráfico"):
+**Relatórios em tabela:** 10 relatórios (os 7 de antes, mais **Evolução mês a mês**, **Tempo de atendimento** e **Reposição de estoque**). Com **Incluir gráfico** marcado, cada relatório mostra um gráfico próprio, que vai junto para o PDF (na primeira página) e para o Excel (aba "Gráfico"):
 
 | Relatório | Gráfico |
 |---|---|
 | Resumo | Situação dos pedidos |
+| Evolução mês a mês | Unidades solicitadas e atendidas (barras) e pedidos (linha) por mês |
 | Por material e consumo | 15 materiais mais pedidos |
 | Setores | Solicitado e atendido por setor |
 | Tempo de atendimento | Tempo médio por setor (até a separação e aguardando retirada) |
@@ -154,8 +182,9 @@ A aba **Relatórios** tem dois modos, com os mesmos filtros.
   - valores escritos nas barras, eixos com título e grades discretas;
   - nomes longos quebrados em duas linhas.
 - **Gráficos de pizza:** ao passar o mouse, mostram a **quantidade e o percentual**, e a legenda também traz o percentual.
-- **Os 12 gráficos:**
+- **Os 13 gráficos:**
   - evolução por dia ou mês;
+  - **evolução mês a mês** (novo, para comparar meses);
   - pedidos por status;
   - **tempo médio de atendimento**;
   - materiais mais solicitados;

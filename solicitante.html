@@ -718,6 +718,16 @@ td.acoes{white-space:nowrap;text-align:right}
 .rel-tipo:has(input:checked){border-color:var(--mata);background:var(--mata-claro)}
 .rel-tipo .novo-tag{display:inline-block;margin-left:6px;font-size:10.5px;font-weight:800;color:var(--folha-tinta);background:var(--folha-claro);border-radius:999px;padding:0 7px;vertical-align:1px}
 .rel-acoes{display:flex;gap:10px;flex-wrap:wrap;align-items:center;margin:0 0 14px}
+/* Comparar meses (relatórios e dashboard) */
+.comparar{display:flex;flex-wrap:wrap;align-items:center;gap:8px 10px;background:var(--sup);border:1px solid var(--linha);border-left:4px solid var(--rio);border-radius:14px;padding:10px 14px;margin:0 0 10px}
+.comparar .chips{margin:0}
+.comparar-rot{display:inline-flex;align-items:center;gap:7px;font-weight:700;font-size:14px;color:var(--rio);margin-right:2px}
+.comparar-sep{width:1px;height:24px;background:var(--linha);margin:0 2px}
+.comparar-mes{display:inline-flex;align-items:center;gap:6px;font-size:13px;font-weight:600;color:var(--tinta-2)}
+.comparar-mes select{height:34px;padding:0 8px;font-size:13.5px}
+.comparar-dica{flex-basis:100%;font-size:12.5px;color:var(--tinta-2)}
+#dash-kpis{margin-bottom:6px}
+#dash-comp{margin:0 0 14px}
 .rel-acoes .check{margin-left:4px}
 .rel-cab{display:flex;align-items:flex-start;justify-content:space-between;gap:12px;flex-wrap:wrap;margin:6px 0 12px;padding:14px 18px;background:var(--sup);border:1px solid var(--linha);border-left:5px solid var(--mata);border-radius:12px}
 .rel-cab h3{margin:0 0 3px;font-size:19px}
@@ -1066,6 +1076,9 @@ body.pp-unico.sem-cab.pp-com-barra .dash-box,body.pp-unico.sem-cab.pp-com-barra 
   .rel-chips{grid-template-columns:repeat(2,minmax(0,1fr))}
   .rel-chip:nth-child(odd){border-left:0}
   .rel-chip{border-top:1px solid var(--linha)}
+  .comparar-sep{display:none}
+  .comparar-mes{flex:1 1 40%}
+  .comparar-mes select{flex:1;min-width:0}
   .aviso-siades{padding:13px 14px}
   .inicio{grid-template-columns:1fr;margin-top:-20px}
   .inicio-hero .faixa-in{grid-template-columns:1fr}
@@ -2529,7 +2542,7 @@ function(t){t.__bidiEngine__=t.prototype.__bidiEngine__=function(t){var r,n,i,a,
       bolinha(M + 5, y + hl / 2, 2); doc.setTextColor(92, 74, 0); doc.setFont("helvetica", "bold"); doc.setFontSize(8.6); doc.text(lt, M + 10, y + hl / 2 - (lt.length - 1) * 2 + 1.1); y += hl + 3;
     }
     /* Larguras: colunas de valor curto cabem inteiras numa linha; as de texto longo dividem o restante pelo peso. */
-    const FS = R.colunas.length >= 12 ? 8 : 8.8, CURTAS = /^(Pedido|Pedido nº|Código|Data|Data e hora|Telefone|Setor|Status|Mínimo|Disponível|Reservado|Limite|Antes|Depois|Variação|Solicitado|Atendido|Materiais|Pedidos|Unidades|Visível|Pode pedir|Natureza|Imagem|Itens|Alerta|Total|Situação|Até a separação|Aguardando retirada|Consumo no período|Sugestão de reposição)$/;
+    const FS = R.colunas.length >= 12 ? 8 : 8.8, CURTAS = /^(Pedido|Pedido nº|Código|Data|Data e hora|Telefone|Setor|Status|Mínimo|Disponível|Reservado|Limite|Antes|Depois|Variação|Solicitado|Atendido|Materiais|Pedidos|Unidades|Visível|Pode pedir|Natureza|Imagem|Itens|Alerta|Total|Situação|Até a separação|Aguardando retirada|Consumo no período|Sugestão de reposição|Mês|Var. pedidos|Var. atendido|Taxa de atendimento|Recusados|Materiais diferentes|Setores)$/;
     const util = W - 2 * M, cols = {}, larg = R.colunas.map((c, i) => {
       if(rel.imgs && i === 0) return R.multi ? 31 : 19;
       if(c.ponto){ doc.setFont("helvetica", "bold"); doc.setFontSize(FS); return doc.getTextWidth(c.t) + 5; }
@@ -2589,14 +2602,22 @@ function(t){t.__bidiEngine__=t.prototype.__bidiEngine__=function(t){var r,n,i,a,
     if(d.filtrosLista && d.filtrosLista.length) y = quadroFiltros(doc, M, y + 1, W - 2 * M, d.filtrosLista) + 5;
     else { doc.setTextColor(...CINZA_PDF); doc.setFontSize(8.5); const filt = doc.splitTextToSize("Filtros: " + (d.filtros || "nenhum"), W - 2 * M); doc.text(filt, M, 28); y = 31 + filt.length * 3.6; }
     const n = (d.kpis || []).length, gap = 4, kw = n ? (W - 2 * M - gap * (n - 1)) / n : 0;
+    const kh = (d.kpis || []).some(k => k.var) ? 24 : 19;
     (d.kpis || []).forEach((k, i) => {
       const x = M + i * (kw + gap);
-      doc.setFillColor(...ZEBRA_PDF); doc.setDrawColor(...LINHA_PDF); doc.roundedRect(x, y, kw, 19, 2, 2, "FD");
-      doc.setFillColor(...MATA); doc.rect(x, y + 2, 1.2, 15, "F");
-      doc.setTextColor(23, 32, 29); doc.setFont("helvetica", "bold"); doc.setFontSize(14); doc.text(String(k.v), x + 4, y + 9);
-      doc.setFont("helvetica", "normal"); doc.setFontSize(7.4); doc.setTextColor(...CINZA_PDF); doc.text(doc.splitTextToSize(k.t, kw - 6), x + 4, y + 14);
+      doc.setFillColor(255, 255, 255); doc.setDrawColor(...LINHA_PDF); doc.setLineWidth(.2); doc.roundedRect(x, y, kw, kh, 2, 2, "FD");
+      doc.setFillColor(...(i === 1 ? [226, 167, 11] : MATA)); doc.rect(x, y + 2, 1.2, kh - 4, "F");
+      doc.setTextColor(...(i === 1 ? [176, 106, 0] : TINTA)); doc.setFont("helvetica", "bold"); doc.setFontSize(15); doc.text(String(k.v), x + 4, y + 8.6);
+      doc.setFont("helvetica", "normal"); doc.setFontSize(7.4); doc.setTextColor(...CINZA_PDF); doc.text(doc.splitTextToSize(k.t, kw - 6).slice(0, 2), x + 4, y + 13.2, { lineHeightFactor: 1.1 });
+      if(k.var){   // variação em relação ao período anterior
+        const t = k.var, w = Math.min(kw - 8, (doc.setFont("helvetica", "bold"), doc.setFontSize(7.4), doc.getTextWidth(t) + 4));
+        doc.setFillColor(...SUAVE_PDF); doc.roundedRect(x + 4, y + kh - 6.4, w, 4.4, 2.2, 2.2, "F");
+        doc.setTextColor(...MATA); doc.text(t, x + 6, y + kh - 3.2);
+      }
     });
-    if(n) y += 25;
+    if(n){ y += kh + 3;
+      if(d.comparacao){ doc.setFont("helvetica", "normal"); doc.setFontSize(7.6); doc.setTextColor(...CINZA_PDF); doc.text("Comparação com o período anterior equivalente: " + d.comparacao + ".", M, y + 1.5); y += 4; }
+      y += 2; }
     const cw = (W - 2 * M - 6) / 2, ch = 78;   // dois cartões por página, ocupando a folha toda
     let col = 0;
     d.graficos.forEach((g, i) => {

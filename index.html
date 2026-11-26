@@ -719,6 +719,16 @@ td.acoes{white-space:nowrap;text-align:right}
 .rel-tipo:has(input:checked){border-color:var(--mata);background:var(--mata-claro)}
 .rel-tipo .novo-tag{display:inline-block;margin-left:6px;font-size:10.5px;font-weight:800;color:var(--folha-tinta);background:var(--folha-claro);border-radius:999px;padding:0 7px;vertical-align:1px}
 .rel-acoes{display:flex;gap:10px;flex-wrap:wrap;align-items:center;margin:0 0 14px}
+/* Comparar meses (relatórios e dashboard) */
+.comparar{display:flex;flex-wrap:wrap;align-items:center;gap:8px 10px;background:var(--sup);border:1px solid var(--linha);border-left:4px solid var(--rio);border-radius:14px;padding:10px 14px;margin:0 0 10px}
+.comparar .chips{margin:0}
+.comparar-rot{display:inline-flex;align-items:center;gap:7px;font-weight:700;font-size:14px;color:var(--rio);margin-right:2px}
+.comparar-sep{width:1px;height:24px;background:var(--linha);margin:0 2px}
+.comparar-mes{display:inline-flex;align-items:center;gap:6px;font-size:13px;font-weight:600;color:var(--tinta-2)}
+.comparar-mes select{height:34px;padding:0 8px;font-size:13.5px}
+.comparar-dica{flex-basis:100%;font-size:12.5px;color:var(--tinta-2)}
+#dash-kpis{margin-bottom:6px}
+#dash-comp{margin:0 0 14px}
 .rel-acoes .check{margin-left:4px}
 .rel-cab{display:flex;align-items:flex-start;justify-content:space-between;gap:12px;flex-wrap:wrap;margin:6px 0 12px;padding:14px 18px;background:var(--sup);border:1px solid var(--linha);border-left:5px solid var(--mata);border-radius:12px}
 .rel-cab h3{margin:0 0 3px;font-size:19px}
@@ -1067,6 +1077,9 @@ body.pp-unico.sem-cab.pp-com-barra .dash-box,body.pp-unico.sem-cab.pp-com-barra 
   .rel-chips{grid-template-columns:repeat(2,minmax(0,1fr))}
   .rel-chip:nth-child(odd){border-left:0}
   .rel-chip{border-top:1px solid var(--linha)}
+  .comparar-sep{display:none}
+  .comparar-mes{flex:1 1 40%}
+  .comparar-mes select{flex:1;min-width:0}
   .aviso-siades{padding:13px 14px}
   .inicio{grid-template-columns:1fr;margin-top:-20px}
   .inicio-hero .faixa-in{grid-template-columns:1fr}

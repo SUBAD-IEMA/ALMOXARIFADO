@@ -718,6 +718,16 @@ td.acoes{white-space:nowrap;text-align:right}
 .rel-tipo:has(input:checked){border-color:var(--mata);background:var(--mata-claro)}
 .rel-tipo .novo-tag{display:inline-block;margin-left:6px;font-size:10.5px;font-weight:800;color:var(--folha-tinta);background:var(--folha-claro);border-radius:999px;padding:0 7px;vertical-align:1px}
 .rel-acoes{display:flex;gap:10px;flex-wrap:wrap;align-items:center;margin:0 0 14px}
+/* Comparar meses (relatórios e dashboard) */
+.comparar{display:flex;flex-wrap:wrap;align-items:center;gap:8px 10px;background:var(--sup);border:1px solid var(--linha);border-left:4px solid var(--rio);border-radius:14px;padding:10px 14px;margin:0 0 10px}
+.comparar .chips{margin:0}
+.comparar-rot{display:inline-flex;align-items:center;gap:7px;font-weight:700;font-size:14px;color:var(--rio);margin-right:2px}
+.comparar-sep{width:1px;height:24px;background:var(--linha);margin:0 2px}
+.comparar-mes{display:inline-flex;align-items:center;gap:6px;font-size:13px;font-weight:600;color:var(--tinta-2)}
+.comparar-mes select{height:34px;padding:0 8px;font-size:13.5px}
+.comparar-dica{flex-basis:100%;font-size:12.5px;color:var(--tinta-2)}
+#dash-kpis{margin-bottom:6px}
+#dash-comp{margin:0 0 14px}
 .rel-acoes .check{margin-left:4px}
 .rel-cab{display:flex;align-items:flex-start;justify-content:space-between;gap:12px;flex-wrap:wrap;margin:6px 0 12px;padding:14px 18px;background:var(--sup);border:1px solid var(--linha);border-left:5px solid var(--mata);border-radius:12px}
 .rel-cab h3{margin:0 0 3px;font-size:19px}
@@ -1066,6 +1076,9 @@ body.pp-unico.sem-cab.pp-com-barra .dash-box,body.pp-unico.sem-cab.pp-com-barra 
   .rel-chips{grid-template-columns:repeat(2,minmax(0,1fr))}
   .rel-chip:nth-child(odd){border-left:0}
   .rel-chip{border-top:1px solid var(--linha)}
+  .comparar-sep{display:none}
+  .comparar-mes{flex:1 1 40%}
+  .comparar-mes select{flex:1;min-width:0}
   .aviso-siades{padding:13px 14px}
   .inicio{grid-template-columns:1fr;margin-top:-20px}
   .inicio-hero .faixa-in{grid-template-columns:1fr}
@@ -1466,6 +1479,7 @@ window.BRASAO_IEMA = "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAOQAAADwCAMA
   const C = { pinho: "#1C5A40", pinho2: "#2F8A5F", ambar: "#D99A0B", azul: "#2A6699", vermelho: "#B23A2A", cinza: "#8D99AE" };
   const TITULOS = {
     evol: ["Evolução dos pedidos", "Unidades solicitadas e atendidas"],
+    meses: ["Evolução mês a mês", "Pedidos e unidades por mês, com a variação em relação ao mês anterior"],
     sit: ["Pedidos por status", "Distribuição dos pedidos do filtro"],
     tempo: ["Tempo médio de atendimento", "Da solicitação até a entrega realizada"],
     top: ["Materiais mais solicitados", "Os 10 materiais com mais unidades solicitadas"],
@@ -1478,8 +1492,8 @@ window.BRASAO_IEMA = "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAOQAAADwCAMA
     semana: ["Pedidos por dia da semana", "Quando os pedidos chegam"],
     hora: ["Pedidos por horário", "Hora de envio dos pedidos"]
   };
-  const ORDEM = ["evol", "sit", "tempo", "top", "setor", "taxa", "nat", "est", "baixo", "situacao", "semana", "hora"];
-  const LARGOS = ["evol", "top", "nat"];   // ocupam a largura toda (nomes longos inteiros e sem sobreposição)
+  const ORDEM = ["evol", "meses", "sit", "tempo", "top", "setor", "taxa", "nat", "est", "baixo", "situacao", "semana", "hora"];
+  const LARGOS = ["evol", "meses", "top", "nat"];   // ocupam a largura toda (nomes longos inteiros e sem sobreposição)
   const graficos = {};
   /* Modo papel: os gráficos de PDF/impressão/Excel são redesenhados fora da tela, num tamanho próprio, com fonte maior e rótulos mais curtos. */
   let PAPEL = null;
@@ -1653,6 +1667,60 @@ window.BRASAO_IEMA = "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAOQAAADwCAMA
   }
   const fmtTempo = h => h < 1 ? Math.max(1, Math.round(h * 60)) + " min" : h < 48 ? fmt1(h) + " h" : fmt1(h / 24) + " dias";
 
+  /* ---------- Evolução mês a mês ---------- */
+  const MES_ABR = ["jan", "fev", "mar", "abr", "mai", "jun", "jul", "ago", "set", "out", "nov", "dez"];
+  /* Variação percentual de b para a (texto com sinal); "—" quando não há base de comparação. */
+  const variacao = (a, b) => b ? (a > b ? "+" : "") + Math.round((a - b) / b * 100) + "%" : "—";
+  /* Um registro por mês do período do filtro (inclusive os meses sem pedidos): pedidos, unidades, recusados, materiais e setores. */
+  function meses(dados, f){
+    const { peds, linhas } = filtrar(dados, f), hoje = dia0(new Date());
+    const primeiro = peds.length ? dia0(peds.reduce((m, p) => p.dataISO < m ? p.dataISO : m, peds[0].dataISO)) : new Date(hoje.getFullYear(), hoje.getMonth() - 5, 1);
+    const ini = f.ini ? new Date(f.ini.getFullYear(), f.ini.getMonth(), 1) : new Date(primeiro.getFullYear(), primeiro.getMonth(), 1), fim = f.fim || hoje;
+    const lista = [], idx = {};
+    for(let d = new Date(ini); d <= fim && lista.length < 120; d = new Date(d.getFullYear(), d.getMonth() + 1, 1)){
+      idx[d.getFullYear() + "-" + d.getMonth()] = lista.length;
+      lista.push({ chave: d.getFullYear() + "-" + String(d.getMonth() + 1).padStart(2, "0"), rot: MES_ABR[d.getMonth()] + "/" + d.getFullYear(), curto: MES_ABR[d.getMonth()] + "/" + String(d.getFullYear()).slice(2),
+        peds: 0, sol: 0, at: 0, rec: 0, mats: new Set(), setores: new Set() });
+    }
+    const mesDe = iso => { const d = new Date(iso); return lista[idx[d.getFullYear() + "-" + d.getMonth()]]; };
+    peds.forEach(p => { const m = mesDe(p.dataISO); if(!m) return; m.peds++; if(p.status === "Recusado") m.rec++; m.setores.add(p.setor || "Sem setor"); });
+    linhas.forEach(({ p, l }) => { const m = mesDe(p.dataISO); if(!m) return; m.sol += l.qtd; m.at += l.atendida || 0; m.mats.add(l.id); });
+    return lista;
+  }
+  /* Gráfico combinado: barras de unidades solicitadas e atendidas e linha de pedidos (eixo da direita), com os valores escritos. */
+  function graficoMeses(id, lista, opts){
+    opts = opts || {};
+    const poucos = lista.length <= (PAPEL ? 14 : innerWidth < 640 ? 5 : 13);
+    const rotulos = { id: "rotulosMes", afterDatasetsDraw(c){
+      if(!poucos) return;
+      const k = c.ctx, sy = c.scales.y, s1 = c.scales.y1; k.save(); k.textAlign = "center"; k.textBaseline = "bottom";
+      [1, 2].forEach(di => { const m = c.getDatasetMeta(di); if(m.hidden) return; k.font = `600 ${tam(10.5)}px "Archivo", system-ui, sans-serif`; k.fillStyle = cor("--muted") || "#4C5D55";
+        m.data.forEach((el, i) => { const v = Number(c.data.datasets[di].data[i]) || 0; if(v) k.fillText(fmt(v), el.x, sy.getPixelForValue(v) - tam(3)); }); });
+      const ml = c.getDatasetMeta(0);
+      if(!ml.hidden){ k.font = `800 ${tam(11.5)}px "Archivo", system-ui, sans-serif`; k.fillStyle = C.azul;
+        ml.data.forEach((el, i) => { const v = Number(c.data.datasets[0].data[i]) || 0; if(v) k.fillText(fmt(v), el.x, s1.getPixelForValue(v) - tam(9)); }); }
+      k.restore(); } };
+    const grade = cor("--rule") || "#E3E9E6", vazio = !lista.some(m => m.peds || m.sol);
+    /* Duas faixas no mesmo gráfico: as barras ocupam a metade de baixo e a linha de pedidos a de cima (os valores não se sobrepõem). */
+    const maxU = Math.max(1, ...lista.map(m => Math.max(m.sol, m.at))), maxP = Math.max(1, ...lista.map(m => m.peds));
+    return desenhar(id, { type: "bar", data: { labels: lista.map(m => lista.length > 8 || estreito() ? m.curto : m.rot), datasets: [
+        { type: "line", label: "Pedidos", data: lista.map(m => m.peds), yAxisID: "y1", borderColor: C.azul, backgroundColor: C.azul, pointBackgroundColor: "#fff", pointBorderColor: C.azul, pointBorderWidth: 2.2, pointRadius: tam(4.5), pointHoverRadius: tam(6.5), borderWidth: 2.6, tension: .3, order: 0 },
+        { label: "Unidades solicitadas", data: lista.map(m => m.sol), backgroundColor: "#A9CCBA", borderRadius: 6, borderSkipped: false, maxBarThickness: tam(40), categoryPercentage: .72, barPercentage: .9, order: 1 },
+        { label: "Unidades atendidas", data: lista.map(m => m.at), backgroundColor: C.pinho, borderRadius: 6, borderSkipped: false, maxBarThickness: tam(40), categoryPercentage: .72, barPercentage: .9, order: 2 }] },
+      options: Object.assign({ interaction: { mode: "index", intersect: false }, layout: { padding: { top: tam(26), right: 8 } },
+        scales: Object.assign(eixo(false, { ty: "Unidades", x: { ticks: { maxRotation: 0, autoSkip: true, padding: 6 } },
+            y: { max: Math.ceil(maxU * 2.05), grid: { drawTicks: false, color: c => c.tick && c.tick.value <= maxU * 1.05 ? grade : "transparent" }, ticks: { precision: 0, padding: 6, maxTicksLimit: 9, callback: v => v <= maxU * 1.05 ? (Math.abs(v) >= 1000 ? fmt1(v / 1000).replace(/,0$/, "") + " mil" : fmt(v)) : "" } } }),
+          { y1: { position: "right", min: -maxP * 1.45, max: maxP * 1.12, grid: { display: false, drawTicks: false }, border: { display: false },
+            ticks: { precision: 0, padding: 6, maxTicksLimit: 9, callback: v => v >= 0 && v <= maxP && Number.isInteger(v) ? fmt(v) : "" },
+            title: { display: true, text: "Pedidos", color: cor("--muted"), font: { size: tam(11.5), weight: "600" } } } }),
+        plugins: { valores: { ativo: false }, legend: { position: "bottom" },
+          tooltip: { callbacks: { title: i => lista[i[0].dataIndex].rot, label: i => ` ${i.dataset.label}: ${fmt(i.raw)}`,
+            footer: i => { const n = i[0].dataIndex; if(!n) return "Primeiro mês do período"; const a = lista[n], b = lista[n - 1];
+              return `Em relação a ${b.rot}: pedidos ${variacao(a.peds, b.peds)} · atendido ${variacao(a.at, b.at)}`; } }, footerColor: "#C9D6D0", footerFont: { weight: "600", size: 11.5 } } } },
+        opts.semAnimacao ? { animation: false } : {}),
+      plugins: [rotulos] }, vazio && (opts.vazio || "Sem pedidos nos meses escolhidos."));
+  }
+
   /* Desenha os gráficos do dashboard nos <canvas> "prefixo + nome" (ex.: d-evol). Devolve os gráficos criados. */
   function dashboard(dados, f, prefixo){
     prefixo = prefixo || "d-";
@@ -1675,6 +1743,10 @@ window.BRASAO_IEMA = "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAOQAAADwCAMA
         { label: "Atendido", data: va, borderColor: C.ambar, backgroundColor: degrade("217,154,11"), fill: true, tension: .38, pointRadius: pontos, pointBackgroundColor: "#fff", pointBorderWidth: 2, pointHoverRadius: 6, borderWidth: 2.6 }] },
       options: { interaction: { mode: "index", intersect: false }, scales: eixo(false, { ty: "Unidades", x: { ticks: { maxRotation: 0, autoSkip: true, maxTicksLimit: PAPEL ? 9 : (innerWidth < 640 ? 6 : 14), padding: 6 } } }),
         plugins: { legend: { position: "bottom" }, tooltip: { callbacks: { label: i => ` ${i.dataset.label}: ${fmt(i.raw)} unidades` } } } } }, !totS && !totA);
+    /* Evolução mês a mês (comparação entre os meses do período) */
+    const lm = meses(dados, f), mu = lm[lm.length - 1], mp = lm[lm.length - 2];
+    sub("meses", lm.length ? `${lm[0].rot}${lm.length > 1 ? " a " + mu.rot : ""} · ${fmt(lm.reduce((a, m) => a + m.peds, 0))} pedidos${mp ? ` · ${mu.rot} em relação a ${mp.rot}: pedidos ${variacao(mu.peds, mp.peds)}, atendido ${variacao(mu.at, mp.at)}` : ""}` : TITULOS.meses[1]);
+    g.meses = graficoMeses(id("meses"), lm);
     /* Status (rosca com percentual) */
     const sits = SITS.filter(s => peds.some(p => p.status === s));
     g.sit = rosca(id("sit"), sits, sits.map(s => peds.filter(p => p.status === s).length), sits.map(s => SIT_COR[s]), "pedidos", "pedidos");
@@ -1776,7 +1848,7 @@ window.BRASAO_IEMA = "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAOQAAADwCAMA
     return (quais || ORDEM).map(k => `<section class="dash-card${LARGOS.includes(k) ? " largo" : ""}" data-graf="${k}"><h3>${TITULOS[k][0]}</h3><p id="${prefixo}${k}-sub">${TITULOS[k][1]}</p><div class="dash-box${LARGOS.includes(k) ? " alto" : ""}"><canvas id="${prefixo}${k}"></canvas></div></section>`).join("");
   }
   window.GRAF = { PAL, SIT_COR, SITS, ABERTOS, TITULOS, ORDEM, LARGOS, cor, fmt, fmt1, curto, dia0, iso, desenhar, eixo, degrade, centro, barrasH, rosca, pngDe, filtrar, dashboard, cartoes, paraPapel, dashboardParaPapel, C, rotuloMax,
-    titulo, nomeMaterial, nomeNatureza, quebrar, fmtTempo, temposDoPedido };
+    titulo, nomeMaterial, nomeNatureza, quebrar, fmtTempo, temposDoPedido, meses, graficoMeses, variacao, MES_ABR };
 })();
 
 </script>
