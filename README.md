@@ -3,6 +3,17 @@
 > **Endereço do site:** `https://SEU-USUARIO.github.io/NOME-DO-REPOSITORIO/`
 > Esta página é o código. O site fica no endereço acima, depois de ativar o GitHub Pages (Parte 1).
 
+## Versão 44 – códigos AV com quantidade 0, "Sob consulta" de volta e visual premium
+
+- **Códigos AV (Catálogo GOV ES):** todo material cujo código começa por **AV** (já cadastrado ou cadastrado depois) tem a **quantidade disponível sempre 0**, automaticamente (ao cadastrar, editar, importar backup ou atualizar o `Code.gs`). Mesmo assim o solicitante **pede normalmente** a quantidade que precisar (limite por pedido, se houver; senão até 999 por material). Não há baixa nem devolução de estoque, alerta de estoque mínimo ou "Indisponível" automático para eles. Todos os **demais materiais mantêm a lógica de estoque** de sempre.
+- **Sob consulta (azul):** o botão deslizante **Quantidade disponível** foi removido. A coluna **Sob consulta**, com o botão azul, voltou ao catálogo (à direita de Indisponível). Ligado, o material aparece para o solicitante com o balão azul **Sob consulta** e a etiqueta azul no catálogo do gestor, mas **não pode ser pedido**. Há filtro "Sob consulta" no catálogo, e o Excel e os relatórios trazem a coluna.
+- **Na tela do gestor:** a coluna **Disponível** mostra o controle de quantidade dos materiais comuns e um **0** fixo nos materiais AV. Na janela **Editar material**, o campo de quantidade fica travado em 0 quando o código é AV.
+- **Visual premium** no solicitante e no gestor: cabeçalho e etapas mais enxutos, avisos discretos, cartões limpos com linhas finas e sombras suaves, indicadores sem faixas coloridas, detalhes em dourado, barra lateral refinada.
+- **Planilha:** na aba Catálogo, a coluna R voltou a ser **Sob consulta** e a coluna U (**Controla quantidade**) passa a ser preenchida sozinha (AV = NÃO). A atualização é automática, uma única vez, ao abrir o sistema com o novo `Code.gs`. Observação: materiais que a versão 42 converteu de "Sob consulta" para "Indisponível" continuam Indisponíveis; ligue "Sob consulta" neles se quiser.
+- **Como atualizar:** substitua os 9 arquivos no GitHub e cole o novo `Code.gs` no Apps Script (Implantar › Gerenciar implantações › Editar › **Nova versão**). A URL não muda.
+
+> As seções "Versão 42" e "Versão 43" abaixo descrevem o botão "Quantidade disponível", que foi **substituído** nesta versão.
+
 ## Versão 43 – nova área do gestor
 
 - **Catálogo e estoque:** a coluna **Quantidade disponível** agora fica à **direita** do interruptor **Indisponível** (ordem: Visível › Indisponível › Quantidade disponível › Editar). Os textos "Sob demanda" foram retirados da tela do catálogo do gestor (coluna, etiqueta na descrição, filtro e legenda); desligado, o material continua podendo ser pedido sem quantidade cadastrada.
