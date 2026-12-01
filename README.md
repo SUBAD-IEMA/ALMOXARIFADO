@@ -3,6 +3,35 @@
 > **Endereço do site:** `https://SEU-USUARIO.github.io/NOME-DO-REPOSITORIO/`
 > Esta página é o código. O site fica no endereço acima, depois de ativar o GitHub Pages (Parte 1).
 
+## Versão 43 – nova área do gestor
+
+- **Catálogo e estoque:** a coluna **Quantidade disponível** agora fica à **direita** do interruptor **Indisponível** (ordem: Visível › Indisponível › Quantidade disponível › Editar). Os textos "Sob demanda" foram retirados da tela do catálogo do gestor (coluna, etiqueta na descrição, filtro e legenda); desligado, o material continua podendo ser pedido sem quantidade cadastrada.
+- **Layout do gestor redesenhado:** menu lateral em grupos (Operação, Análise, Administração) que vira barra de ícones em telas médias e abas roláveis no celular; cabeçalho mais compacto com fundo suave; margens fluidas que acompanham a largura da tela; filtros reunidos em um único cartão; gráficos em grade de 12 colunas; tabelas com cabeçalhos padronizados; aviso do modo demonstração recolhível; transição suave entre abas.
+- **Histórico** paginado: 60 registros por vez, com o botão **Mostrar mais**.
+- Nada muda na planilha nem na URL: basta substituir os 9 arquivos (e o `Code.gs` no Apps Script, se quiser manter tudo na mesma versão).
+
+## Versão 42 – "Quantidade disponível", layout renovado e relatórios por codificação
+
+### Quantidade disponível (substitui "Sob consulta")
+- No **Catálogo e estoque**, a coluna **Quantidade disponível** reúne o interruptor e a quantidade de cada material.
+  - **Ligado (direita):** o gestor informa a quantidade (mínimo 1). O sistema controla o estoque: reserva, devolve e avisa o estoque mínimo, como antes.
+  - **Desligado:** o solicitante vê e pede o material normalmente, **sem que exista quantidade cadastrada** (aparece como **Sob demanda**). Não há baixa de estoque, nem alerta de mínimo; o limite por pedido (ou 999 unidades, se não houver limite) continua valendo.
+- Ao ligar, abre uma janela pedindo a quantidade; ao desligar, o sistema pede confirmação. Tudo fica registrado no Histórico.
+- A janela **Editar material** tem o mesmo interruptor. O filtro **Sob demanda** substitui o antigo "Sob consulta".
+- **Planilha:** a aba Catálogo ganhou a coluna **U – "Controla quantidade"** (SIM/NÃO). Ao atualizar o `Code.gs`, uma migração automática (uma vez só) liga a coluna para todos os materiais; os que estavam **Sob consulta** ficam com a chave ligada e marcados como **Indisponível** (como já não podiam ser pedidos), para o gestor decidir o que fazer com cada um.
+
+### Relatórios por codificação (AV ou outros)
+- Novos filtros em **Relatórios**: **Codificação** (Código AV, Outros códigos, Código de estoque, Código interno) e **Código contém** (trecho do código atual ou anterior), com atalhos **Todos / Código AV / Outros códigos** e contagem. Valem para todos os relatórios em tabela, para o dashboard e para o link do Looker Studio (`cod=AV|OUTROS|EST|ALM` e `cb=trecho`).
+- Colunas **Tipo de código** (AV, Estoque, Interno, Outro) em Pedidos por material, Consumo, Posição do estoque e Reposição; no PDF e no Excel os filtros usados aparecem no quadro de filtros.
+- Novo relatório **Codificação dos materiais**: o catálogo inteiro por tipo de código, com código anterior, situação, quantidade disponível (ou Sob demanda) e pedidos/solicitado/atendido do período, mais gráfico por tipo de código.
+- O backup (Excel/PDF/JSON) e o Excel do catálogo trazem "Tipo de código" e "Quantidade disponível / Sob demanda".
+
+### Layout
+- Cartões e indicadores com mais respiro e faixa de cor, cabeçalhos de tabela uniformes, catálogo do gestor com colunas reorganizadas (unidade junto da descrição, uma só coluna de quantidade), legenda recolhível, relatórios agrupados por assunto e filtros em grade; solicitante com faixa de abertura e indicadores renovados. Mantidos o modo escuro e o layout de celular.
+
+### Como atualizar
+Substitua os 9 arquivos no GitHub e cole o novo `Code.gs` no Apps Script (Implantar › Gerenciar implantações › Editar › **Nova versão**). Nada muda na URL.
+
 ## Versão 41 – indicadores no Dashboard e comparação entre meses
 
 ### Indicadores no Dashboard
@@ -248,7 +277,7 @@ Em **Catálogo e estoque**, a tabela mostra as colunas nesta ordem:
 | **Reservado** | Em pedidos em aberto ou separado aguardando retirada |
 | **Disponível** | **Estoque − Reservado**, calculado automaticamente. Pode ser **editado manualmente** se necessário; ao editar, o Estoque se recalcula na hora |
 
-Depois vêm os interruptores (Visível, Sob consulta, Indisponível) e o botão Editar. A planilha **Exportar Excel** do catálogo usa a mesma ordem, com a coluna **Código anterior** logo depois do Código.
+Na versão 42 as colunas são: Imagem, Código, Descrição (com a unidade), Limite por pedido, Estoque mínimo, Estoque, Reservado, **Quantidade disponível** (interruptor + quantidade), Visível, Indisponível e Editar. A coluna "Disponível" passou a fazer parte de Quantidade disponível. A planilha **Exportar Excel** do catálogo usa a mesma ordem, com a coluna **Código anterior** logo depois do Código.
 
 ## Estoque mínimo por material
 
@@ -288,7 +317,7 @@ Depois vêm os interruptores (Visível, Sob consulta, Indisponível) e o botão 
   - status do pedido;
   - quando posso retirar;
   - itens atendidos;
-  - disponibilidade de um material (só "disponível", "indisponível" ou "sob consulta", sem quantidades);
+  - disponibilidade de um material (só "disponível", "indisponível" ou "sob demanda", sem quantidades);
   - alterar ou cancelar;
   - como funciona a retirada;
   - contato do almoxarifado.
@@ -314,7 +343,7 @@ Na aba **Gestores e contato**, quem tem a permissão **Usuários e perfis** (o g
 | Atender pedidos | Aprovar, atender, atender em parte e recusar |
 | Excluir pedidos | Excluir com motivo (devolve o estoque reservado) |
 | Ajustar estoque | Alterar as quantidades disponíveis |
-| Editar catálogo | Cadastrar, editar e remover materiais; imagens; Visível, Sob consulta e Indisponível |
+| Editar catálogo | Cadastrar, editar e remover materiais; imagens; Visível, Quantidade disponível e Indisponível |
 | Relatórios e exportações | Gerar relatórios e baixar Excel e PDF |
 | Histórico e auditoria | Ver o histórico completo, com responsável |
 | Backup | Gerar e enviar o backup |
@@ -358,7 +387,7 @@ Os dados e as funções são os mesmos em qualquer tela. No celular, tocar na im
 - A página segue o modelo do Relatório de Itens em Estoque: materiais agrupados por natureza de despesa, com totais. No cabeçalho aparece só a data e hora de acesso.
 - Os materiais do catálogo do fornecedor mostram a foto do produto; os demais ficam em branco até o almoxarifado inserir a imagem. Ao passar o mouse sobre o quadrinho, o painel lateral mostra a imagem em alta resolução e os detalhes do material.
 - **Sem estoque nem conta contábil para o solicitante:**
-  - a página do solicitante **não mostra a quantidade em estoque** nem o saldo; a coluna "Disponibilidade" mostra apenas **Disponível** (balão verde), **Sob consulta** (balão azul) ou **Indisponível** (balão vermelho) (e o limite por pedido, quando houver);
+  - a página do solicitante **não mostra a quantidade em estoque** nem o saldo; a coluna "Disponibilidade" mostra apenas **Disponível** (balão verde), **Sob demanda** (balão azul, material sem quantidade cadastrada, que pode ser pedido) ou **Indisponível** (balão vermelho) (e o limite por pedido, quando houver);
   - os materiais são agrupados só pelo nome do grupo, **sem códigos de conta contábil** (natureza de despesa);
   - o próprio servidor deixa de enviar a quantidade e a conta à página do solicitante;
   - se alguém pedir mais do que existe, o envio é recusado com uma mensagem sem números. O controle de estoque fica só na área do gestor.
@@ -367,7 +396,7 @@ Os dados e as funções são os mesmos em qualquer tela. No celular, tocar na im
 - **Nome completo em CAIXA ALTA:** o campo mostra e grava o nome sempre em letras maiúsculas, tamanho 11, qualquer que seja o teclado ou o texto colado. Os nomes de pedidos antigos também passam para maiúsculas automaticamente na atualização.
 - **Acompanhar pedido:** a consulta abre numa janela maior, com o **status em destaque** e uma **linha do tempo horizontal**, em forma de checklist: **Pedido recebido → Em Análise / Separação → Aguardando retirada → Entrega realizada**. As etapas concluídas aparecem coloridas com ✓, a próxima com um relógio e as futuras em cinza. Num pedido recusado, a última etapa aparece em vermelho com ✗.
 - **Só e-mail institucional:** o pedido só é aceito com e-mail terminado em **@iema.es.gov.br**. O nome antes do @ pode ser qualquer um (ex.: `maria.souza@iema.es.gov.br`). Outros domínios são recusados, inclusive variações como `@iema.es.gov.br.com` ou `@sub.iema.es.gov.br`. A regra vale na página e também no servidor (`DOMINIO_EMAIL` no `Code.gs` e no `config.js`).
-- Materiais marcados pelo gestor como **sob consulta** aparecem com o balão azul "Sob consulta" e não podem ser pedidos.
+- Materiais com **Quantidade disponível desligada** aparecem com o balão azul "Sob demanda" e podem ser pedidos normalmente, sem baixa de estoque.
 - Não aceita materiais indisponíveis nem quantidade acima do disponível ou do limite por pedido.
 - Os materiais ocultados pelo gestor não aparecem.
 - Ao clicar em **Enviar pedido**:
@@ -419,7 +448,7 @@ Os dados e as funções são os mesmos em qualquer tela. No celular, tocar na im
 - **Visão geral:** indicadores e gráficos com **filtros** de período (incluindo datas escolhidas), setor, situação e natureza de despesa.
 - **Catálogo e estoque:**
   - **Visível**: desligado, o material some da página de pedidos;
-  - **Sob consulta** (interruptor azul): ligado, o material aparece para o solicitante com o balão azul **Sob consulta**, no mesmo formato do balão verde "Disponível". Não pode ser pedido.
+  - **Quantidade disponível** (interruptor verde): ligado, o gestor informa a quantidade e o estoque é controlado. Desligado, o material aparece com o balão azul **Sob demanda** e pode ser pedido sem quantidade cadastrada (sem baixa de estoque).
 - **Indisponível** (interruptor vermelho): ligado, o material aparece com o balão vermelho **Indisponível**, e o solicitante não consegue fazer nenhuma ação sobre ele. Se já estava no pedido em montagem, sai sozinho, com um aviso.
 - **Estoque zero liga o Indisponível sozinho:** quando a quantidade de um material chega a 0 (por um pedido, uma devolução, um ajuste ou a edição do material), o interruptor **Indisponível** liga automaticamente, e o solicitante passa a ver o balão vermelho. Na planilha, a coluna *Indisponível* mostra **AUTO**. Quando o estoque é reposto, o que foi ligado sozinho **desliga sozinho**. O gestor pode **ligar ou desligar à mão** quando quiser: o que ele desliga fica desligado até o estoque zerar de novo, e o que ele liga (**SIM**) só ele desliga. Cada ligação ou desligamento automático fica no histórico. Na atualização, os materiais que já estavam zerados são marcados uma única vez.
   - **Indisponível**: ligado, o material aparece marcado como INDISPONÍVEL;

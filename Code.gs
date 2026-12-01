@@ -13,6 +13,10 @@
  *  Implantar > Gerenciar implantações > lápis > Versão: Nova versão. Os dados da planilha são mantidos.
  * Este mesmo arquivo também é usado pelo "modo demonstração" das páginas.
  *
+ * VERSÃO 42 (dezembro/2026): a chave "Sob consulta" do catálogo foi substituída por "Quantidade disponível".
+ *   Ligada: o gestor informa a quantidade (mesmo que mínima) e o estoque é controlado e abatido a cada pedido.
+ *   Desligada: o solicitante vê e pede o material sem que haja quantidade cadastrada (atendimento sob demanda, sem baixa de estoque).
+ *   Nova coluna U ("Controla quantidade") na aba Catálogo; relatórios com tipo de código (AV, estoque, interno) e filtro por código.
  * VERSÃO 40 (novembro/2026): os materiais com código CAT-… passam a usar o código do Catálogo GOV ES,
  * "AV-" + Cód. Item (ex.: CAT-001 → AV-026868), com a coluna "Código anterior"; nova aparência das páginas e relatórios.
  */
@@ -47,14 +51,15 @@ const SITUACOES = [ST_ANALISE, RETIRADA, ENTREGA_TOTAL, ENTREGA_PARCIAL, 'Recusa
 const ABERTAS = [ST_ANALISE];                             // quantidades reservadas, aguardando o atendimento
 const FINAIS = [ENTREGA_TOTAL, ENTREGA_PARCIAL, 'Recusado'];
 const ABAS = {
-  catalogo: ['Catálogo', ['id', 'Código', 'Descrição', 'Unidade', 'Natureza (código)', 'Natureza (nome)', 'Conta contábil', 'Qtd. disponível', 'Limite por pedido', 'Indisponível', 'Imagem', 'Termo de busca', 'Qtd. no relatório', 'Ativo', 'Atualizado em', 'Versão da imagem', 'Oculto', 'Só visualização', 'Estoque mínimo', 'Código anterior'], 'A:B,T:T'],
+  catalogo: ['Catálogo', ['id', 'Código', 'Descrição', 'Unidade', 'Natureza (código)', 'Natureza (nome)', 'Conta contábil', 'Qtd. disponível', 'Limite por pedido', 'Indisponível', 'Imagem', 'Termo de busca', 'Qtd. no relatório', 'Ativo', 'Atualizado em', 'Versão da imagem', 'Oculto', '(não usada)', 'Estoque mínimo', 'Código anterior', 'Controla quantidade'], 'A:B,T:T'],
   imagens:  ['Imagens enviadas', ['id', 'Imagem (parte 1)', 'Atualizado em', 'Parte 2', 'Parte 3', 'Parte 4', 'Parte 5', 'Parte 6'], 'A:A'],
   pedidos:  ['Pedidos', ['Pedido', 'Data', 'Nome completo', 'Setor', 'Telefone', 'E-mail', 'Observação', 'Itens (dados)', 'Qtd. de itens', 'Unidades solicitadas', 'Unidades atendidas', 'Situação', 'Atualizado em', 'Resposta do gestor', 'Andamento (dados)', 'Rascunho do atendimento (dados)', 'Conversa (dados)'], 'A:A,E:E'],
   historico:['Histórico', ['Data', 'Tipo', 'Pedido', 'id', 'Código', 'Descrição', 'Antes', 'Depois', 'Variação', 'Detalhes', 'Responsável'], 'C:E'],
   config:   ['Configuração', ['Chave', 'Valor'], 'A:B']
 };
-const NCOL = 20;
-const COL = { id: 0, codigo: 1, descricao: 2, unidade: 3, natureza: 4, naturezaNome: 5, conta: 6, qtd: 7, limite: 8, indisponivel: 9, imagem: 10, busca: 11, qtdRelatorio: 12, ativo: 13, atualizado: 14, imagemVersao: 15, oculto: 16, soVisualizar: 17, minimo: 18, codigoAnterior: 19 };
+const NCOL = 21;
+const MAX_SEM_CONTROLE = 999;   // quantidade máxima por material em um pedido quando a "Quantidade disponível" está desligada e não há limite por pedido
+const COL = { id: 0, codigo: 1, descricao: 2, unidade: 3, natureza: 4, naturezaNome: 5, conta: 6, qtd: 7, limite: 8, indisponivel: 9, imagem: 10, busca: 11, qtdRelatorio: 12, ativo: 13, atualizado: 14, imagemVersao: 15, oculto: 16, legado: 17, minimo: 18, codigoAnterior: 19, controla: 20 };
 
 /* ======================= Perfis de acesso dos gestores ======================= */
 /* Todo gestor sempre pode VISUALIZAR o painel, os pedidos, o catálogo e o estoque em tempo real.
@@ -72,7 +77,7 @@ const PERFIS = {
 };
 /* Ação do sistema -> permissão exigida (conferida no servidor, não só na tela). */
 const PERMISSAO_ACAO = { atender: 'pedidos_atender', excluirPedido: 'pedidos_excluir', ajustarEstoque: 'estoque_ajustar',
-  salvarItem: 'catalogo_editar', indisponivel: 'catalogo_editar', visibilidade: 'catalogo_editar', soVisualizar: 'catalogo_editar', removerItem: 'catalogo_editar',
+  salvarItem: 'catalogo_editar', indisponivel: 'catalogo_editar', visibilidade: 'catalogo_editar', quantidade: 'catalogo_editar', removerItem: 'catalogo_editar',
   salvarContato: 'configuracoes', salvarRegras: 'configuracoes', ativarBackup: 'configuracoes',
   salvarRascunho: 'pedidos_atender', descartarRascunho: 'pedidos_atender', responderPedido: 'pedidos_atender', definirMinimo: 'estoque_ajustar', linkPainel: 'relatorios', backupDados: 'backup', backupEmailAgora: 'backup', backupEnviarArquivos: 'backup', importarBackup: 'backup_importar',
   adicionarGestor: 'usuarios', removerGestor: 'usuarios', redefinirSenha: 'usuarios', editarGestor: 'usuarios' };
@@ -120,7 +125,7 @@ function doPost(e) {
     login: acaoLogin, situacaoAcesso: acaoSituacaoAcesso, criarPrimeiroGestor: acaoCriarPrimeiroGestor,
     esqueciSenha: acaoEsqueciSenha, redefinirComCodigo: acaoRedefinirComCodigo, painelPublico: acaoPainelPublico, mensagemPedido: acaoMensagemPedido };
   const doGestor = { sair: acaoSair, painel: acaoPainel, atender: acaoAtender, excluirPedido: acaoExcluirPedido,
-    salvarItem: acaoSalvarItem, ajustarEstoque: acaoAjustarEstoque, indisponivel: acaoIndisponivel, visibilidade: acaoVisibilidade, soVisualizar: acaoSoVisualizar,
+    salvarItem: acaoSalvarItem, ajustarEstoque: acaoAjustarEstoque, indisponivel: acaoIndisponivel, visibilidade: acaoVisibilidade, quantidade: acaoQuantidade,
     removerItem: acaoRemoverItem, salvarContato: acaoSalvarContato, gestores: acaoGestores, adicionarGestor: acaoAdicionarGestor,
     removerGestor: acaoRemoverGestor, redefinirSenha: acaoRedefinirSenha, trocarSenha: acaoTrocarSenha,
     alterarEmailGestor: acaoAlterarEmailGestor, editarGestor: acaoEditarGestor, linkPainel: acaoLinkPainel, salvarRascunho: acaoSalvarRascunho, descartarRascunho: acaoDescartarRascunho, responderPedido: acaoResponderPedido, definirMinimo: acaoDefinirMinimo, salvarRegras: acaoSalvarRegras, manterConectado: acaoManterConectado, backupDados: acaoBackupDados, backupEmailAgora: acaoBackupEmailAgora,
@@ -204,6 +209,15 @@ function registrar(rows) { anexar('historico', rows.map(r => (r.length >= 11 ? r
 
 /* ---------- Catálogo ---------- */
 function simNao(v) { return v === true || String(v).toUpperCase() === 'SIM'; }
+/* Coluna "Controla quantidade": vazio ou SIM = a "Quantidade disponível" está ligada (o gestor informa a quantidade e o estoque é controlado);
+   NÃO = desligada (o solicitante pede sem quantidade cadastrada; não há baixa de estoque). */
+function ctlOn(v) { if (v === false) return false; const t = String(v == null ? '' : v).toUpperCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').trim(); return !(t === 'NAO' || t === 'FALSE' || t === '0'); }
+/* Tipo do código do material (usado nos relatórios): AV (Catálogo GOV ES), código do relatório de estoque (ex.: 48288-1), interno do almoxarifado (ALM-…) ou outro. */
+function tipoCodigo(c) {
+  c = String(c == null ? '' : c).trim().toUpperCase();
+  return /^AV-/.test(c) ? 'AV' : /^ALM-/.test(c) ? 'ALM' : /^\d+-\d+[A-Z]?$/.test(c) ? 'EST' : 'OUTRO';
+}
+const ROTULO_TIPO_CODIGO = { AV: 'AV – Catálogo GOV ES', EST: 'Estoque (ex.: 48288-1)', ALM: 'Interno (ALM-…)', OUTRO: 'Outro código' };
 /* Coluna "Indisponível" do catálogo: SIM (ligado pelo gestor), AUTO (ligado sozinho porque o estoque zerou) ou NÃO. */
 function indOn(v) { const t = String(v).toUpperCase(); return v === true || t === 'SIM' || t === 'AUTO'; }
 /* ======================= Estoque mínimo por material ======================= */
@@ -279,7 +293,7 @@ function lerCatalogo() {
     qtd: Number(r[COL.qtd]) || 0, limite: Number(r[COL.limite]) || 0, indisponivel: indOn(r[COL.indisponivel]), indisponivelAuto: String(r[COL.indisponivel]).toUpperCase() === 'AUTO',
     imagem: String(r[COL.imagem] || ''), busca: String(r[COL.busca] || ''), qtdRelatorio: Number(r[COL.qtdRelatorio]) || 0,
     ativo: r[COL.ativo] === '' || r[COL.ativo] === undefined ? true : simNao(r[COL.ativo]), atualizado: iso(r[COL.atualizado]),
-    imagemVersao: Number(r[COL.imagemVersao]) || 0, oculto: simNao(r[COL.oculto]), soVisualizar: simNao(r[COL.soVisualizar]),
+    imagemVersao: Number(r[COL.imagemVersao]) || 0, oculto: simNao(r[COL.oculto]), controlaQtd: ctlOn(r[COL.controla]),
     minimo: r[COL.minimo] === '' || r[COL.minimo] === undefined || r[COL.minimo] === null ? null : Math.max(0, Math.floor(Number(r[COL.minimo]) || 0)),
     codigoAnterior: String(r[COL.codigoAnterior] == null ? '' : r[COL.codigoAnterior])
   })).filter(it => it.id);
@@ -289,13 +303,17 @@ function lerCatalogo() {
 }
 function linhaItem(it) {
   return [it.id, seguro(it.codigo), seguro(it.descricao), seguro(it.unidade), seguro(it.natureza), seguro(it.naturezaNome), seguro(it.conta || ''), it.qtd, it.limite || 0,
-    it.indisponivel ? (it.indisponivelAuto ? 'AUTO' : 'SIM') : 'NÃO', it.imagem || '', it.busca || '', it.qtdRelatorio || 0, it.ativo === false ? 'NÃO' : 'SIM', new Date(), it.imagemVersao || 0, it.oculto ? 'SIM' : 'NÃO', it.soVisualizar ? 'SIM' : 'NÃO',
-    it.minimo == null ? minimoSugerido(it) : it.minimo, seguro(it.codigoAnterior || '')];
+    it.indisponivel ? (it.indisponivelAuto ? 'AUTO' : 'SIM') : 'NÃO', it.imagem || '', it.busca || '', it.qtdRelatorio || 0, it.ativo === false ? 'NÃO' : 'SIM', new Date(), it.imagemVersao || 0, it.oculto ? 'SIM' : 'NÃO', '',
+    it.minimo == null ? minimoSugerido(it) : it.minimo, seguro(it.codigoAnterior || ''), it.controlaQtd === false ? 'NÃO' : 'SIM'];
 }
 /* Estoque zerado liga sozinho o "Indisponível"; ao repor o estoque, desliga se foi ligado sozinho.
    O gestor pode ligar ou desligar à mão quando quiser (isso vale até o estoque zerar de novo). */
 function aplicarIndisponivelAuto(it) {
   const antes = it.qtdAntes === undefined ? null : it.qtdAntes;
+  if (it.controlaQtd === false) {   // "Quantidade disponível" desligada: a quantidade não vale, então o estoque zero não bloqueia o pedido
+    if (it.indisponivelAuto) { it.indisponivel = false; it.indisponivelAuto = false; }
+    it.qtdAntes = it.qtd; return;
+  }
   if (it.qtd <= 0 && (antes === null || antes > 0) && !it.indisponivel) {
     it.indisponivel = true; it.indisponivelAuto = true;
     registrar([[new Date(), 'Material indisponível (estoque zerado)', '', it.id, it.codigo, it.descricao, '', '', '', 'Ligado automaticamente. O gestor pode desligar em Catálogo de estoque.']]);
@@ -312,15 +330,15 @@ function gravarItem(sh, it) {
 }
 function publico(it) {
   return { id: it.id, codigo: it.codigo, descricao: it.descricao, unidade: it.unidade, natureza: it.natureza, naturezaNome: it.naturezaNome, conta: it.conta,
-    qtd: it.qtd, limite: it.limite, indisponivel: it.indisponivel, indisponivelAuto: !!it.indisponivelAuto, oculto: it.oculto, soVisualizar: !!it.soVisualizar, imagem: it.imagem, imagemVersao: it.imagemVersao, busca: it.busca, qtdRelatorio: it.qtdRelatorio, minimo: it.minimo, codigoAnterior: it.codigoAnterior || '' };
+    qtd: it.qtd, limite: it.limite, indisponivel: it.indisponivel, indisponivelAuto: !!it.indisponivelAuto, oculto: it.oculto, controlaQtd: it.controlaQtd !== false, imagem: it.imagem, imagemVersao: it.imagemVersao, busca: it.busca, qtdRelatorio: it.qtdRelatorio, minimo: it.minimo, codigoAnterior: it.codigoAnterior || '' };
 }
 
 /* Carrega sozinho o catálogo inicial e os materiais acrescentados (Catálogo GOV ES), sem depender do gestor. */
 function garantirCatalogo() {
   const vazio = aba('catalogo').getLastRow() < 2;
-  if (!vazio && props().getProperty('CAT_ADICIONAL_V1') && props().getProperty('IMG_V6') && props().getProperty('HIST_ZERADO_V5') && props().getProperty('NOMES_MAIUSCULOS_V17') && props().getProperty('MINIMO_V20') && props().getProperty('STATUS_V24') && props().getProperty('IND_AUTO_V34') && props().getProperty('CODIGOS_AV_V40')) return;
+  if (!vazio && props().getProperty('CAT_ADICIONAL_V1') && props().getProperty('IMG_V6') && props().getProperty('HIST_ZERADO_V5') && props().getProperty('NOMES_MAIUSCULOS_V17') && props().getProperty('MINIMO_V20') && props().getProperty('STATUS_V24') && props().getProperty('IND_AUTO_V34') && props().getProperty('CODIGOS_AV_V40') && props().getProperty('QTD_V42')) return;
   const lock = bloquear();
-  try { carregarCatalogoInicial(); aplicarCatalogoAdicional(); limparImagensV5(); zerarHistoricoUmaVez(); nomesPedidosMaiusculos(); minimosIniciais(); statusNovoFluxo(); indisponivelAutoInicial(); padronizarCodigosAV(); } finally { lock.releaseLock(); }
+  try { carregarCatalogoInicial(); aplicarCatalogoAdicional(); limparImagensV5(); zerarHistoricoUmaVez(); nomesPedidosMaiusculos(); minimosIniciais(); statusNovoFluxo(); indisponivelAutoInicial(); padronizarCodigosAV(); migrarQuantidadeV42(); } finally { lock.releaseLock(); }
 }
 /* Versão 6: só os materiais do Catálogo GOV ES têm foto. As imagens aproximadas colocadas na versão 5
    nos demais materiais são retiradas (os quadrinhos ficam em branco para o gestor inserir a imagem).
@@ -346,7 +364,7 @@ function limparHistorico() {
   if (n > 1) sh.deleteRows(2, n - 1);
 }
 /* Completa a linha até o número de colunas do catálogo (a planilha exige a mesma largura em setValues). */
-function larguraCatalogo(r) { const c = r.slice(0, NCOL); while (c.length < NCOL) c.push(''); return c; }
+function larguraCatalogo(r) { const c = r.slice(0, NCOL); while (c.length < NCOL) c.push(''); if (c[COL.controla] === '') c[COL.controla] = 'SIM'; return c; }
 /* Versão 40 – padronização dos códigos do Catálogo GOV ES (BrSupply): SOMENTE os materiais com código interno CAT-… recebem
    o código "AV-" + Cód. Item do catálogo (ex.: CAT-001 → AV-026868). Os demais códigos (Relatório de Itens em Estoque) não mudam.
    O código anterior fica guardado na coluna "Código anterior" e cada troca vai para o histórico. Roda uma única vez. */
@@ -379,7 +397,7 @@ function padronizarCodigosAV() {
     const id = 'AV_' + e[0].slice(3);
     if (e[1].some(ativo) || codigosAtivos[e[0]] || cat.mapa[id]) return;
     const it = { id: id, codigo: e[0], descricao: e[2], unidade: e[3], natureza: e[4], naturezaNome: e[5], conta: '', qtd: 0, limite: 0,
-      indisponivel: true, indisponivelAuto: true, imagem: e[6], busca: e[7], qtdRelatorio: 0, ativo: true, imagemVersao: 0, oculto: false, soVisualizar: false, minimo: null, codigoAnterior: '' };
+      indisponivel: true, indisponivelAuto: true, imagem: e[6], busca: e[7], qtdRelatorio: 0, ativo: true, imagemVersao: 0, oculto: false, controlaQtd: true, minimo: null, codigoAnterior: '' };
     gravarItem(cat.sh, it);
     rows.push([agora, 'Material cadastrado (Catálogo GOV ES)', '', id, e[0], e[2], '', 0, 0, 'Item do Catálogo GOV ES que não estava na lista de materiais; entra sem estoque (indisponível até a entrada)']);
   });
@@ -387,6 +405,33 @@ function padronizarCodigosAV() {
   props().setProperty('CODIGOS_AV_V40', '1');
   if (rows.length) novaVersao();
   return trocados;
+}
+/* Versão 42 – a chave "Sob consulta" foi substituída por "Quantidade disponível" (coluna U, "Controla quantidade").
+   Uma única vez: todo material fica com a quantidade ligada (SIM) e o que estava "Sob consulta" (coluna R, hoje sem uso) continua sem poder
+   ser pedido: passa a Indisponível (ligado pelo gestor). Cada troca vai para o histórico. */
+function migrarQuantidadeV42() {
+  if (props().getProperty('QTD_V42')) return 0;
+  const sh = aba('catalogo'), n = sh.getLastRow() - 1, agora = new Date(), rows = [];
+  if (n > 0) {
+    const ids = sh.getRange(2, 1, n, 1).getValues(), cod = sh.getRange(2, COL.codigo + 1, n, 1).getValues(), desc = sh.getRange(2, COL.descricao + 1, n, 1).getValues();
+    const leg = sh.getRange(2, COL.legado + 1, n, 1).getValues(), ind = sh.getRange(2, COL.indisponivel + 1, n, 1).getValues(), ctl = sh.getRange(2, COL.controla + 1, n, 1).getValues();
+    leg.forEach((r, i) => {
+      if (simNao(r[0])) {
+        if (!indOn(ind[i][0])) ind[i][0] = 'SIM';
+        rows.push([agora, 'Material indisponível (migração)', '', String(ids[i][0]), String(cod[i][0]), String(desc[i][0]), '', '', '', 'Estava "Sob consulta", que foi substituído por "Quantidade disponível". Para continuar sem poder ser pedido, ficou Indisponível.']);
+      }
+      r[0] = '';
+      if (ctl[i][0] === '' || ctl[i][0] === null) ctl[i][0] = 'SIM';
+    });
+    sh.getRange(2, COL.legado + 1, n, 1).setValues(leg);
+    sh.getRange(2, COL.indisponivel + 1, n, 1).setValues(ind);
+    sh.getRange(2, COL.controla + 1, n, 1).setValues(ctl);
+  }
+  try { sh.getRange(1, COL.legado + 1).setValue('(não usada)'); } catch (e) {}
+  if (rows.length) registrar(rows);
+  props().setProperty('QTD_V42', '1');
+  novaVersao();
+  return rows.length;
 }
 /* Mapa código interno CAT-… → código AV do Catálogo GOV ES (montado a partir de CATALOGO_GOV_ES). */
 function codigosAV() {
@@ -689,7 +734,7 @@ function acaoVersao() { return { versao: versaoAtual() }; }
    (O controle de estoque fica só na área do gestor.) */
 function paraSolicitante(i) {
   return { id: i.id, codigo: i.codigo, descricao: i.descricao, unidade: i.unidade, natureza: i.natureza, naturezaNome: i.naturezaNome,
-    limite: i.limite || 0, indisponivel: !!i.indisponivel, soVisualizar: !!i.soVisualizar,
+    limite: i.limite || 0, indisponivel: !!i.indisponivel, semQtd: i.controlaQtd === false,
     imagem: i.imagem || '', imagemVersao: i.imagemVersao || 0, busca: i.busca || '', codigoAnterior: i.codigoAnterior || '' };
 }
 function acaoCatalogo() {
@@ -751,21 +796,25 @@ function acaoSolicitar(req) {
       if (vistos[i.id]) throw amigavel('Material repetido no pedido: ' + e.descricao);
       vistos[i.id] = true;
       if (e.indisponivel) throw amigavel(e.codigo + ' – ' + e.descricao + ' está indisponível e não pode ser pedido.');
-      if (e.soVisualizar) throw amigavel(e.codigo + ' – ' + e.descricao + ' está sob consulta e não pode ser pedido pela página. Fale com o almoxarifado.');
+      const semCtl = e.controlaQtd === false;   // "Quantidade disponível" desligada: pode ser pedido sem quantidade cadastrada
       if (!Number.isInteger(q) || q <= 0) throw amigavel('Quantidade inválida para ' + e.descricao + '.');
-      if (q > e.qtd) throw amigavel('A quantidade solicitada de ' + e.codigo + ' – ' + e.descricao + ' não está disponível no momento. Reduza a quantidade ou fale com o almoxarifado.');
+      if (!semCtl && q > e.qtd) throw amigavel('A quantidade solicitada de ' + e.codigo + ' – ' + e.descricao + ' não está disponível no momento. Reduza a quantidade ou fale com o almoxarifado.');
       if (e.limite > 0 && q > e.limite) throw amigavel('O limite por pedido de ' + e.codigo + ' – ' + e.descricao + ' é ' + e.limite + '.');
-      return { id: e.id, codigo: e.codigo, descricao: e.descricao, unidade: e.unidade, qtd: q, atendida: null };
+      if (semCtl && !(e.limite > 0) && q > MAX_SEM_CONTROLE) throw amigavel('A quantidade máxima por pedido de ' + e.codigo + ' – ' + e.descricao + ' é ' + MAX_SEM_CONTROLE + '.');
+      const l = { id: e.id, codigo: e.codigo, descricao: e.descricao, unidade: e.unidade, qtd: q, atendida: null };
+      if (semCtl) l.semCtl = true;   // sob demanda: não baixa nem devolve estoque
+      return l;
     });
     const agora = new Date(), ano = agora.getFullYear();
     const seq = Number(props().getProperty('SEQ_' + ano) || 0) + 1;
     props().setProperty('SEQ_' + ano, String(seq));
     const numero = ano + '-' + ('0000' + seq).slice(-5);
-    itens.forEach(l => { const e = mapa[l.id]; e.qtd -= l.qtd; gravarItem(sh, e); });
+    itens.forEach(l => { const e = mapa[l.id]; if (l.semCtl) return; e.qtd -= l.qtd; gravarItem(sh, e); });
     pedido = { numero, dataISO: agora.toISOString(), solicitante: sol, obs, itens, totalItens: itens.length, totalUnidades: itens.reduce((a, b) => a + b.qtd, 0),
       totalAtendido: null, status: ST_ANALISE, resposta: '', andamento: [{ dataISO: agora.toISOString(), status: ST_ANALISE, texto: 'Pedido recebido. Em análise e separação pelo almoxarifado.' }] };
     anexar('pedidos', [linhaPedido(pedido)]);
-    registrar(itens.map(l => [agora, 'Pedido recebido', numero, l.id, l.codigo, l.descricao, mapa[l.id].qtd + l.qtd, mapa[l.id].qtd, -l.qtd, sol.nome + ' (' + sol.setor + ')']));
+    registrar(itens.map(l => l.semCtl ? [agora, 'Pedido recebido', numero, l.id, l.codigo, l.descricao, '', '', '', sol.nome + ' (' + sol.setor + ') – sob demanda: ' + l.qtd + ' un., sem baixa de estoque']
+      : [agora, 'Pedido recebido', numero, l.id, l.codigo, l.descricao, mapa[l.id].qtd + l.qtd, mapa[l.id].qtd, -l.qtd, sol.nome + ' (' + sol.setor + ')']));
     novaVersao();
   } finally { lock.releaseLock(); }
   const emailEnviado = avisar(pedido, true);
@@ -815,7 +864,7 @@ function acaoAtender(req) {
     const agora = new Date();
     const cat = lerCatalogo();
     const devolver = (l, q) => {
-      if (q <= 0) return;
+      if (q <= 0 || l.semCtl) return;   // item sob demanda nunca saiu do estoque
       const e = cat.mapa[l.id];
       if (e) { e.qtd += q; gravarItem(cat.sh, e); }
       registrar([[agora, 'Devolução ao estoque', p.numero, l.id, l.codigo, l.descricao, e ? e.qtd - q : '', e ? e.qtd : '', q, 'Quantidade não entregue do pedido']]);
@@ -987,7 +1036,7 @@ function acaoExcluirPedido(req) {
       // Pedido em aberto devolve o reservado; pedido aguardando retirada devolve o que foi separado.
       const cat = lerCatalogo(), rows = [];
       p.itens.forEach(l => {
-        const e = cat.mapa[l.id], q = p.status === RETIRADA ? (Number(l.atendida) || 0) : l.qtd; if (!e || !q) return;
+        const e = cat.mapa[l.id], q = p.status === RETIRADA ? (Number(l.atendida) || 0) : l.qtd; if (!e || !q || l.semCtl) return;
         e.qtd += q; gravarItem(cat.sh, e); devolvidas += q;
         rows.push([agora, 'Devolução ao estoque', p.numero, l.id, l.codigo, l.descricao, e.qtd - q, e.qtd, q, 'Pedido excluído']);
       });
@@ -1017,7 +1066,7 @@ function acaoSalvarItem(req) {
   const campos = {
     codigo: String(d.codigo || '').trim().slice(0, 40), descricao: String(d.descricao || '').trim().slice(0, 400), unidade: String(d.unidade || '').trim().slice(0, 60),
     natureza: String(d.natureza || '').trim().slice(0, 30), naturezaNome: String(d.naturezaNome || '').trim().slice(0, 120), conta: String(d.conta || '').trim().slice(0, 160),
-    limite: Math.max(0, Math.floor(Number(d.limite) || 0)), indisponivel: !!d.indisponivel, oculto: !!d.oculto, soVisualizar: !!d.soVisualizar, busca: String(d.busca || '').trim().slice(0, 200)
+    limite: Math.max(0, Math.floor(Number(d.limite) || 0)), indisponivel: !!d.indisponivel, oculto: !!d.oculto, controlaQtd: d.controlaQtd !== false, busca: String(d.busca || '').trim().slice(0, 200)
   };
   if (!campos.codigo || !campos.descricao || !campos.unidade) throw amigavel('Preencha código, descrição e unidade.');
   if (!campos.natureza || !campos.naturezaNome) throw amigavel('Informe a natureza de despesa (código e nome).');
@@ -1031,6 +1080,8 @@ function acaoSalvarItem(req) {
     const novo = !d.id;
     if (novo) it = Object.assign({ id: 'N' + agora.getTime().toString(36), qtd: qtd, qtdRelatorio: 0, imagem: '', imagemVersao: 0, ativo: true }, campos);
     else { it = cat.mapa[d.id]; if (!it || !it.ativo) throw amigavel('Material não encontrado.'); }
+    // "Quantidade disponível" ligada (ou ligada agora): o gestor precisa informar a quantidade, mesmo que mínima
+    if (campos.controlaQtd && (novo || it.controlaQtd === false) && !(qtd >= 1)) throw amigavel('Com "Quantidade disponível" ligada, informe a quantidade do material (mínimo 1).');
     let imagemMudou = false;
     if (d.imagemDados) {
       const dados = String(d.imagemDados);
@@ -1049,8 +1100,8 @@ function acaoSalvarItem(req) {
     }
     const mudancas = [];
     if (!novo) {
-      const rot = { codigo: 'código', descricao: 'descrição', unidade: 'unidade', natureza: 'natureza', naturezaNome: 'nome da natureza', conta: 'conta contábil', limite: 'limite por pedido', indisponivel: 'indisponível', oculto: 'oculto', soVisualizar: 'sob consulta', busca: 'termo de busca' };
-      const fmtv = (k, v) => (k === 'indisponivel' || k === 'oculto' || k === 'soVisualizar') ? (v ? 'sim' : 'não') : v;
+      const rot = { codigo: 'código', descricao: 'descrição', unidade: 'unidade', natureza: 'natureza', naturezaNome: 'nome da natureza', conta: 'conta contábil', limite: 'limite por pedido', indisponivel: 'indisponível', oculto: 'oculto', controlaQtd: 'quantidade disponível (chave)', busca: 'termo de busca' };
+      const fmtv = (k, v) => k === 'controlaQtd' ? (v ? 'ligada' : 'desligada (sob demanda)') : (k === 'indisponivel' || k === 'oculto') ? (v ? 'sim' : 'não') : v;
       Object.keys(campos).forEach(k => { if (String(it[k]) !== String(campos[k])) { mudancas.push(rot[k] + ': "' + fmtv(k, it[k]) + '" → "' + fmtv(k, campos[k]) + '"'); it[k] = campos[k]; } });
       if (imagemMudou) mudancas.push('imagem alterada');
     }
@@ -1059,10 +1110,10 @@ function acaoSalvarItem(req) {
     if (antes !== qtd) exigirPermissao('estoque_ajustar');
     it.qtd = qtd;
     gravarItem(cat.sh, it);
-    if (novo) registrar([[agora, 'Material cadastrado', '', it.id, it.codigo, it.descricao, '', qtd, qtd, motivo || 'Cadastro de novo material']]);
+    if (novo) registrar([[agora, 'Material cadastrado', '', it.id, it.codigo, it.descricao, '', it.controlaQtd === false ? '' : qtd, it.controlaQtd === false ? '' : qtd, motivo || (it.controlaQtd === false ? 'Cadastro de novo material (sob demanda, sem quantidade)' : 'Cadastro de novo material')]]);
     else {
       if (mudancas.length) registrar([[agora, 'Material alterado', '', it.id, it.codigo, it.descricao, '', '', '', mudancas.join('; ')]]);
-      if (antes !== qtd) registrar([[agora, 'Ajuste de estoque', '', it.id, it.codigo, it.descricao, antes, qtd, qtd - antes, motivo || 'Ajuste na edição do material']]);
+      if (antes !== qtd && it.controlaQtd !== false) registrar([[agora, 'Ajuste de estoque', '', it.id, it.codigo, it.descricao, antes, qtd, qtd - antes, motivo || 'Ajuste na edição do material']]);
     }
     novaVersao();
   } finally { lock.releaseLock(); }
@@ -1078,6 +1129,7 @@ function acaoAjustarEstoque(req) {
     (req.ajustes || []).forEach(a => {
       const e = cat.mapa[a.id], q = Number(a.qtd);
       if (!e) throw amigavel('Material não encontrado: ' + a.id);
+      if (e.controlaQtd === false) throw amigavel(e.codigo + ' – ' + e.descricao + ' está com a "Quantidade disponível" desligada (sob demanda). Ligue a chave e informe a quantidade antes de ajustar.');
       if (!(q >= 0)) throw amigavel('Quantidade inválida para ' + e.descricao + '.');
       if (q === e.qtd) return;
       rows.push([agora, 'Ajuste de estoque', '', e.id, e.codigo, e.descricao, e.qtd, q, q - e.qtd, motivo]);
@@ -1102,7 +1154,35 @@ function alternar(req, campo, tipoSim, tipoNao) {
 }
 function acaoIndisponivel(req) { return alternar(req, 'indisponivel', 'Material indisponível', 'Material disponível'); }
 function acaoVisibilidade(req) { return alternar(req, 'oculto', 'Material ocultado', 'Material visível'); }
-function acaoSoVisualizar(req) { return alternar(req, 'soVisualizar', 'Material só para visualização', 'Material liberado para pedido'); }
+/* Chave "Quantidade disponível" do catálogo.
+   Ligar: o gestor informa a quantidade (inteiro, mínimo 1) e o estoque passa a ser controlado e abatido a cada pedido.
+   Desligar: o material fica liberado para pedido sem quantidade cadastrada (sob demanda); não há baixa de estoque. */
+function acaoQuantidade(req) {
+  const ligar = !!req.valor, motivo = String(req.motivo || '').trim().slice(0, 300);
+  const lock = bloquear(); let it;
+  try {
+    const cat = lerCatalogo(); it = cat.mapa[String(req.id)];
+    if (!it || !it.ativo) throw amigavel('Material não encontrado.');
+    const agora = new Date();
+    if (ligar) {
+      const q = Number(req.qtd);
+      if (!Number.isInteger(q) || q < 1) throw amigavel('Informe a quantidade disponível (número inteiro, mínimo 1) para ligar a chave.');
+      exigirPermissao('estoque_ajustar');
+      const antes = it.qtd, estava = it.controlaQtd !== false;
+      it.controlaQtd = true; it.qtd = q; it.qtdAntes = estava ? it.qtd : q;   // ao religar, não conta como "estoque zerado"
+      if (!estava && it.indisponivelAuto) { it.indisponivel = false; it.indisponivelAuto = false; }
+      gravarItem(cat.sh, it);
+      registrar([[agora, 'Quantidade disponível ligada', '', it.id, it.codigo, it.descricao, estava ? antes : '', q, estava ? q - antes : q, motivo || 'Quantidade informada pelo gestor ao ligar a chave']]);
+    } else {
+      if (it.controlaQtd === false) return { item: publico(it) };
+      const antes = it.qtd;
+      it.controlaQtd = false; gravarItem(cat.sh, it);
+      registrar([[agora, 'Quantidade disponível desligada', '', it.id, it.codigo, it.descricao, antes, '', '', motivo || 'Material liberado para pedido sem quantidade cadastrada (sob demanda); não há baixa de estoque. Quantidade que constava: ' + antes]]);
+    }
+    novaVersao();
+  } finally { lock.releaseLock(); }
+  return { item: publico(it) };
+}
 
 function acaoRemoverItem(req) {
   const lock = bloquear();
@@ -1168,7 +1248,7 @@ function acaoPainelPublico(req) {
       andamento: (p.andamento || []).map(a => ({ status: a.status, dataISO: a.dataISO })),   // só status e data (para o tempo médio de atendimento)
       itens: p.itens.map(l => ({ id: l.id, codigo: l.codigo, descricao: l.descricao, qtd: Number(l.qtd) || 0, atendida: l.atendida == null ? null : Number(l.atendida) })) })),
     itens: lerCatalogo().itens.filter(i => i.ativo).map(i => ({ id: i.id, codigo: i.codigo, codigoAnterior: i.codigoAnterior || '', descricao: i.descricao, natureza: i.natureza, naturezaNome: i.naturezaNome,
-      qtd: i.qtd, reservado: res[i.id] || 0, oculto: !!i.oculto, indisponivel: !!i.indisponivel, soVisualizar: !!i.soVisualizar, minimo: i.minimo }))
+      qtd: i.qtd, reservado: res[i.id] || 0, oculto: !!i.oculto, indisponivel: !!i.indisponivel, controlaQtd: i.controlaQtd !== false, minimo: i.minimo }))
   };
 }
 
@@ -1202,8 +1282,8 @@ function tabelasBackupBase(d) {
       .concat([].concat.apply([], d.pedidos.map(p => p.itens.map(l => [p.numero, dt(p.dataISO), p.solicitante.nome, p.solicitante.setor, l.codigo, l.descricao, l.unidade, l.qtd, l.atendida == null ? '' : l.atendida, p.status])))),
     'Histórico': [['Data', 'Tipo', 'Pedido', 'Código', 'Descrição', 'Antes', 'Depois', 'Variação', 'Detalhes', 'Responsável']]
       .concat(d.historico.map(h => [dt(h.dataISO), h.tipo, h.pedido, h.codigo, h.descricao, h.antes == null ? '' : h.antes, h.depois == null ? '' : h.depois, h.delta == null ? '' : h.delta, h.detalhes, h.quem])),
-    'Estoque': [['Natureza', 'Nome da natureza', 'Código', 'Código anterior', 'Descrição', 'Unidade', 'Disponível', 'Limite por pedido', 'Indisponível', 'Visível', 'Sob consulta']]
-      .concat(d.estoque.map(i => [i.natureza, i.naturezaNome, i.codigo, i.codigoAnterior || '', i.descricao, i.unidade, i.qtd, i.limite || '', i.indisponivel ? 'Sim' : 'Não', i.oculto ? 'Não' : 'Sim', i.soVisualizar ? 'Sim' : 'Não']))
+    'Estoque': [['Natureza', 'Nome da natureza', 'Código', 'Código anterior', 'Tipo de código', 'Descrição', 'Unidade', 'Quantidade disponível', 'Limite por pedido', 'Indisponível', 'Visível', 'Controle de quantidade']]
+      .concat(d.estoque.map(i => [i.natureza, i.naturezaNome, i.codigo, i.codigoAnterior || '', ROTULO_TIPO_CODIGO[tipoCodigo(i.codigo)], i.descricao, i.unidade, i.controlaQtd === false ? 'Sob demanda' : i.qtd, i.limite || '', i.indisponivel ? 'Sim' : 'Não', i.oculto ? 'Não' : 'Sim', i.controlaQtd === false ? 'Desligado (sob demanda)' : 'Ligado']))
   };
 }
 /* Gera os 3 arquivos no servidor (planilha temporária exportada pelo Google em Excel e PDF) e envia por e-mail. */
@@ -1252,7 +1332,8 @@ function resumoDoMes(d, mes) {
     unidadesSolicitadas: ped.reduce((a, p) => a + (Number(p.totalUnidades) || 0), 0), unidadesAtendidas: ped.reduce((a, p) => a + (Number(p.totalAtendido) || 0), 0),
     entregasConcluidasNoMes: d.pedidos.filter(p => (p.andamento || []).some(a => (a.status === ENTREGA_TOTAL || a.status === ENTREGA_PARCIAL) && no(a.dataISO))).length,
     registrosHistoricoNoMes: d.historico.filter(h => no(h.dataISO)).length,
-    materiais: d.estoque.length, materiaisNaZonaMinima: d.estoque.filter(i => i.minimo != null && i.qtd <= i.minimo).length };
+    materiais: d.estoque.length, materiaisNaZonaMinima: d.estoque.filter(i => i.controlaQtd !== false && i.minimo != null && i.qtd <= i.minimo).length,
+    materiaisAV: d.estoque.filter(i => tipoCodigo(i.codigo) === 'AV').length, materiaisSobDemanda: d.estoque.filter(i => i.controlaQtd === false).length };
 }
 function montarDadosBackup(mes) {
   const d = montarDadosBackupBase(), m = mesValido(mes);
@@ -1266,7 +1347,7 @@ function tabelasBackup(d) {
     t['Resumo'] = [['Item', 'Valor'], ['Mês de referência', r.rotulo], ['Gerado em', dataBR(d.geradoEm)], ['Pedidos recebidos no mês', r.pedidosRecebidos]]
       .concat(SITUACOES.map(x => ['      ' + x + ' (status atual)', st[x] || 0]))
       .concat([['Unidades solicitadas no mês', r.unidadesSolicitadas], ['Unidades atendidas no mês', r.unidadesAtendidas], ['Entregas concluídas no mês', r.entregasConcluidasNoMes],
-        ['Registros de histórico no mês', r.registrosHistoricoNoMes], ['Materiais cadastrados', r.materiais], ['Materiais na zona de estoque mínimo', r.materiaisNaZonaMinima],
+        ['Registros de histórico no mês', r.registrosHistoricoNoMes], ['Materiais cadastrados', r.materiais], ['Materiais com código AV (Catálogo GOV ES)', r.materiaisAV], ['Materiais com outros códigos', r.materiais - r.materiaisAV], ['Materiais sob demanda (sem quantidade)', r.materiaisSobDemanda], ['Materiais na zona de estoque mínimo', r.materiaisNaZonaMinima],
         ['Aviso', 'Contém dados pessoais (LGPD): guarde em local de acesso restrito. As demais abas trazem todos os dados (não só o mês).']]);
   }
   return Object.assign(t, tabelasBackupBase(d));
@@ -1439,7 +1520,7 @@ function acaoImportarBackup(req) {
       d.estoque.forEach(b => {
         if (!b || !b.id) return;
         const campos = { codigo: txt(b.codigo, 40), descricao: txt(b.descricao), unidade: txt(b.unidade, 60), natureza: txt(b.natureza, 30), naturezaNome: txt(b.naturezaNome, 120),
-          conta: txt(b.conta, 160), qtd: Math.max(0, Number(b.qtd) || 0), limite: Math.max(0, Math.floor(Number(b.limite) || 0)), indisponivel: !!b.indisponivel, oculto: !!b.oculto, soVisualizar: !!b.soVisualizar };
+          conta: txt(b.conta, 160), qtd: Math.max(0, Number(b.qtd) || 0), limite: Math.max(0, Math.floor(Number(b.limite) || 0)), indisponivel: !!b.indisponivel || (b.controlaQtd === undefined && !!b.soVisualizar), oculto: !!b.oculto, controlaQtd: b.controlaQtd !== false };
         const avBk = codigosAV()[campos.codigo.toUpperCase()]; if (avBk) campos.codigo = avBk;   // backup antigo (CAT-…): vira o código AV padronizado
         const img = /^cat:img\d{3}$/.test(b.imagem || '') || /^https?:\/\//i.test(b.imagem || '') ? String(b.imagem) : null;
         // mesmo material com outro id (ex.: backup de outra planilha): procura pelo código e pela descrição
@@ -1468,7 +1549,7 @@ function acaoImportarBackup(req) {
       const novos = d.pedidos.filter(p => p && p.numero && !existentes.has(String(p.numero))).map(p => ({
         numero: String(p.numero), dataISO: dataValida(p.dataISO) ? iso(dataValida(p.dataISO)) : agora.toISOString(),
         solicitante: { nome: txt((p.solicitante || {}).nome, 120), setor: txt((p.solicitante || {}).setor, 120), telefone: txt((p.solicitante || {}).telefone, 30), email: txt((p.solicitante || {}).email, 120) },
-        obs: txt(p.obs, 1000), itens: (p.itens || []).map(l => ({ id: String(l.id), codigo: txt(l.codigo, 40), descricao: txt(l.descricao), unidade: txt(l.unidade, 60), qtd: Number(l.qtd) || 0, atendida: l.atendida == null ? null : Number(l.atendida) })),
+        obs: txt(p.obs, 1000), itens: (p.itens || []).map(l => ({ id: String(l.id), codigo: txt(l.codigo, 40), descricao: txt(l.descricao), unidade: txt(l.unidade, 60), qtd: Number(l.qtd) || 0, atendida: l.atendida == null ? null : Number(l.atendida) , semCtl: l.semCtl ? true : undefined})),
         totalUnidades: Number(p.totalUnidades) || 0, totalAtendido: p.totalAtendido == null ? null : Number(p.totalAtendido),
         status: String(p.status || ''), resposta: txt(p.resposta, 1000), andamento: Array.isArray(p.andamento) ? p.andamento : [] }))
         .map(p => Object.assign(p, { status: statusAtual(p.status, p.itens), andamento: p.andamento.map(a => Object.assign({}, a, { status: statusAtual(a.status, p.itens) })) }));
@@ -1618,7 +1699,7 @@ function configurarSistema() {
   const ui = SpreadsheetApp.getUi();
   Object.keys(ABAS).forEach(aba);
   carregarCatalogoInicial(); const n = aplicarCatalogoAdicional(); limparImagensV5(); zerarHistoricoUmaVez();
-  nomesPedidosMaiusculos(); minimosIniciais(); statusNovoFluxo(); indisponivelAutoInicial(); padronizarCodigosAV();
+  nomesPedidosMaiusculos(); minimosIniciais(); statusNovoFluxo(); indisponivelAutoInicial(); padronizarCodigosAV(); migrarQuantidadeV42();
   if (ENVIAR_EMAIL) MailApp.getRemainingDailyQuota();   // pede a autorização de e-mail
   try { instalarBackupMensal(); protegerAbas(); } catch (e) {}
   let msg = 'Catálogo pronto (' + lerCatalogo().itens.length + ' materiais' + (n ? ', incluindo ' + n + ' do Catálogo GOV ES' : '') + ').\n\n';
