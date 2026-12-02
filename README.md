@@ -3,6 +3,28 @@
 > **Endereço do site:** `https://SEU-USUARIO.github.io/NOME-DO-REPOSITORIO/`
 > Esta página é o código. O site fica no endereço acima, depois de ativar o GitHub Pages (Parte 1).
 
+## Versão 45 – assistente virtual (chatbot), demandas para o gestor e visual minimalista
+
+**Solicitante**
+- A aba **Acompanhar pedido** virou **Assistente**: um chatbot no lugar da tela de consulta, com a lista de assuntos ao lado (no celular, os assuntos aparecem como botões dentro do chat).
+- **Perguntas frequentes**, cada uma com **perguntas relacionadas** logo abaixo da resposta: como fazer um pedido, quando posso retirar, como funciona a retirada, acompanhar meu pedido, alterar ou cancelar, disponibilidade de um material, o que significam Disponível, Indisponível e Sob consulta, o que é código AV, as imagens são fiéis, quem pode pedir, meus dados estão seguros e falar com o almoxarifado.
+- **Acompanhar pedido pelo chat:** o assistente pede o número e o e-mail do pedido e mostra um cartão com o status, a linha do tempo e os itens, com os botões **Planilha** e **PDF**. Depois disso responde sobre status, retirada e itens atendidos daquele pedido.
+- **Disponibilidade:** digite o nome ou o código do material ("tem caneta?"); o chat responde só "Disponível", "Indisponível" ou "Sob consulta", sem quantidades.
+- **Mensagem para o almoxarifado:** se a resposta não bastar, o solicitante escreve a mensagem (o chat pede nome e e-mail ou telefone, quando ainda não os conhece). A resposta do gestor aparece no próprio chat em até 20 segundos, vai por e-mail (se informado) e, quando a conversa é sobre um pedido, também fica na conversa do pedido.
+- **Menos repetição na tela:** saíram os 4 contadores do topo, a data de acesso, o botão Enviar pedido duplicado, os botões Acompanhar e Imprimir, o aviso de imagens ilustrativas repetido (agora só no rodapé) e as mensagens de ajuda repetidas dos dados. O link ?acompanhar=1 abre o assistente e ?pedido=NÚMERO pede o e-mail do pedido.
+
+**Gestor – nova aba Demandas**
+- Cada conversa de um solicitante com o assistente vira **uma demanda** (protocolo DEM-0001…), criada sozinha na aba **Demandas** da Planilha Google.
+- A lista mostra quem é, o setor, a última mensagem, a situação (**Nova**, **Em atendimento**, **Resolvida**) e um ponto vermelho quando não foi lida. Filtros: Aguardando resposta, Todas, Em atendimento, Resolvidas e Só navegaram.
+- Ao abrir uma demanda o gestor vê, em ordem: o que o solicitante **perguntou**, os **materiais que procurou**, os **pedidos que consultou** e as **mensagens** escritas, com data e hora. Dali ele **responde**, muda a situação ou usa **Responder e marcar como resolvida**, e abre o pedido relacionado.
+- A aba mostra o número de demandas aguardando resposta; novas mensagens aparecem em aviso na tela e por e-mail ao contato do almoxarifado. Responder exige a permissão **Atender pedidos**; as respostas ficam no Histórico.
+- O vínculo com um pedido só é feito quando o e-mail digitado confere com o e-mail do pedido.
+
+**Visual**
+- Cabeçalho mais enxuto, abas em pílula, campos e tabelas com cantos arredondados e foco com halo verde, cartões com sombra suave, rótulos de tabela em caixa alta pequena, modo escuro e celular ajustados.
+
+**Atualização:** substitua os 9 arquivos e publique o novo `Code.gs` (Implantar > Gerenciar implantações > Editar > Nova versão). A aba **Demandas** é criada sozinha no primeiro uso; nada mais precisa ser feito.
+
 ## Versão 44 – códigos AV com quantidade 0, "Sob consulta" de volta e visual premium
 
 - **Códigos AV (Catálogo GOV ES):** todo material cujo código começa por **AV** (já cadastrado ou cadastrado depois) tem a **quantidade disponível sempre 0**, automaticamente (ao cadastrar, editar, importar backup ou atualizar o `Code.gs`). Mesmo assim o solicitante **pede normalmente** a quantidade que precisar (limite por pedido, se houver; senão até 999 por material). Não há baixa nem devolução de estoque, alerta de estoque mínimo ou "Indisponível" automático para eles. Todos os **demais materiais mantêm a lógica de estoque** de sempre.
@@ -313,7 +335,9 @@ Na versão 42 as colunas são: Imagem, Código, Descrição (com a unidade), Lim
 - o relatório **Posição do estoque**, que marca os materiais na zona de estoque mínimo (veja abaixo);
 - a planilha do catálogo.
 
-## Acompanhar pedido e assistente do pedido
+## Acompanhar pedido e assistente do pedido (até a versão 44)
+
+> Na versão 45 essa tela foi substituída pelo **Assistente** (veja "Versão 45" acima). O texto abaixo vale para o acompanhamento de pedidos e a conversa do pedido.
 
 **Aba "Acompanhar pedido":**
 - A página do solicitante tem duas abas no cabeçalho: **Fazer pedido** e **Acompanhar pedido**.

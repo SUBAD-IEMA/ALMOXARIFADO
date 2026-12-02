@@ -13,6 +13,8 @@
  *  Implantar > Gerenciar implantações > lápis > Versão: Nova versão. Os dados da planilha são mantidos.
  * Este mesmo arquivo também é usado pelo "modo demonstração" das páginas.
  *
+ * VERSÃO 45 (dezembro/2026): assistente virtual (chatbot) no lugar da tela de consulta. Cada atendimento vira uma "demanda" (aba Demandas da planilha,
+ *   criada sozinha) que o gestor confere demanda por demanda, responde e conclui na área do gestor; a resposta volta para o chatbot do solicitante.
  * VERSÃO 44 (dezembro/2026): volta a chave azul "Sob consulta" (aparece com o balão azul e não pode ser pedido) e some a chave
  *   "Quantidade disponível". Todo material com código AV (Catálogo GOV ES) tem a quantidade disponível SEMPRE 0 (automático, ao cadastrar,
  *   editar ou importar) e mesmo assim pode ser pedido normalmente, sem baixa de estoque. Os demais materiais mantêm o controle de estoque.
@@ -56,6 +58,7 @@ const ABAS = {
   imagens:  ['Imagens enviadas', ['id', 'Imagem (parte 1)', 'Atualizado em', 'Parte 2', 'Parte 3', 'Parte 4', 'Parte 5', 'Parte 6'], 'A:A'],
   pedidos:  ['Pedidos', ['Pedido', 'Data', 'Nome completo', 'Setor', 'Telefone', 'E-mail', 'Observação', 'Itens (dados)', 'Qtd. de itens', 'Unidades solicitadas', 'Unidades atendidas', 'Situação', 'Atualizado em', 'Resposta do gestor', 'Andamento (dados)', 'Rascunho do atendimento (dados)', 'Conversa (dados)'], 'A:A,E:E'],
   historico:['Histórico', ['Data', 'Tipo', 'Pedido', 'id', 'Código', 'Descrição', 'Antes', 'Depois', 'Variação', 'Detalhes', 'Responsável'], 'C:E'],
+  demandas: ['Demandas', ['Protocolo', 'Sessão', 'Criada em', 'Atualizada em', 'Solicitante', 'Setor', 'E-mail', 'Telefone', 'Pedido', 'Assunto', 'Situação', 'Não lida', 'Aguarda resposta', 'Eventos (dados)'], 'A:B,E:J'],
   config:   ['Configuração', ['Chave', 'Valor'], 'A:B']
 };
 const NCOL = 21;
@@ -80,7 +83,7 @@ const PERFIS = {
 const PERMISSAO_ACAO = { atender: 'pedidos_atender', excluirPedido: 'pedidos_excluir', ajustarEstoque: 'estoque_ajustar',
   salvarItem: 'catalogo_editar', indisponivel: 'catalogo_editar', visibilidade: 'catalogo_editar', soVisualizar: 'catalogo_editar', removerItem: 'catalogo_editar',
   salvarContato: 'configuracoes', salvarRegras: 'configuracoes', ativarBackup: 'configuracoes',
-  salvarRascunho: 'pedidos_atender', descartarRascunho: 'pedidos_atender', responderPedido: 'pedidos_atender', definirMinimo: 'estoque_ajustar', linkPainel: 'relatorios', backupDados: 'backup', backupEmailAgora: 'backup', backupEnviarArquivos: 'backup', importarBackup: 'backup_importar',
+  salvarRascunho: 'pedidos_atender', descartarRascunho: 'pedidos_atender', responderPedido: 'pedidos_atender', demandaResponder: 'pedidos_atender', demandaSituacao: 'pedidos_atender', definirMinimo: 'estoque_ajustar', linkPainel: 'relatorios', backupDados: 'backup', backupEmailAgora: 'backup', backupEnviarArquivos: 'backup', importarBackup: 'backup_importar',
   adicionarGestor: 'usuarios', removerGestor: 'usuarios', redefinirSenha: 'usuarios', editarGestor: 'usuarios' };
 function permissoesDe(g) {
   const o = {};
@@ -124,12 +127,12 @@ function doPost(e) {
   QUEM = 'Sistema'; GESTOR = null;
   const publicas = { versao: acaoVersao, catalogo: acaoCatalogo, imagens: acaoImagens, solicitar: acaoSolicitar, consultar: acaoConsultar,
     login: acaoLogin, situacaoAcesso: acaoSituacaoAcesso, criarPrimeiroGestor: acaoCriarPrimeiroGestor,
-    esqueciSenha: acaoEsqueciSenha, redefinirComCodigo: acaoRedefinirComCodigo, painelPublico: acaoPainelPublico, mensagemPedido: acaoMensagemPedido };
+    esqueciSenha: acaoEsqueciSenha, redefinirComCodigo: acaoRedefinirComCodigo, painelPublico: acaoPainelPublico, mensagemPedido: acaoMensagemPedido, demandaEvento: acaoDemandaEvento, demandaConsultar: acaoDemandaConsultar };
   const doGestor = { sair: acaoSair, painel: acaoPainel, atender: acaoAtender, excluirPedido: acaoExcluirPedido,
     salvarItem: acaoSalvarItem, ajustarEstoque: acaoAjustarEstoque, indisponivel: acaoIndisponivel, visibilidade: acaoVisibilidade, soVisualizar: acaoSoVisualizar,
     removerItem: acaoRemoverItem, salvarContato: acaoSalvarContato, gestores: acaoGestores, adicionarGestor: acaoAdicionarGestor,
     removerGestor: acaoRemoverGestor, redefinirSenha: acaoRedefinirSenha, trocarSenha: acaoTrocarSenha,
-    alterarEmailGestor: acaoAlterarEmailGestor, editarGestor: acaoEditarGestor, linkPainel: acaoLinkPainel, salvarRascunho: acaoSalvarRascunho, descartarRascunho: acaoDescartarRascunho, responderPedido: acaoResponderPedido, definirMinimo: acaoDefinirMinimo, salvarRegras: acaoSalvarRegras, manterConectado: acaoManterConectado, backupDados: acaoBackupDados, backupEmailAgora: acaoBackupEmailAgora,
+    alterarEmailGestor: acaoAlterarEmailGestor, editarGestor: acaoEditarGestor, linkPainel: acaoLinkPainel, salvarRascunho: acaoSalvarRascunho, descartarRascunho: acaoDescartarRascunho, responderPedido: acaoResponderPedido, demandaDetalhe: acaoDemandaDetalhe, demandaResponder: acaoDemandaResponder, demandaSituacao: acaoDemandaSituacao, definirMinimo: acaoDefinirMinimo, salvarRegras: acaoSalvarRegras, manterConectado: acaoManterConectado, backupDados: acaoBackupDados, backupEmailAgora: acaoBackupEmailAgora,
     backupEnviarArquivos: acaoBackupEnviarArquivos, ativarBackup: acaoAtivarBackup, importarBackup: acaoImportarBackup };
   try {
     let f = publicas[req.acao];
@@ -735,7 +738,7 @@ function acaoTrocarSenha(req) {
 }
 
 /* ======================= Ações públicas ======================= */
-function acaoVersao() { return { versao: versaoAtual() }; }
+function acaoVersao() { return { versao: versaoAtual(), versaoDem: Number(props().getProperty('VERSAO_DEM') || 1) }; }
 
 /* O que a página do solicitante recebe de cada material: sem quantidade em estoque e sem conta contábil.
    (O controle de estoque fica só na área do gestor.) */
@@ -852,7 +855,7 @@ function acaoPainel() {
     dataISO: iso(r[0]), tipo: String(r[1]), pedido: String(r[2] || ''), id: String(r[3] || ''), codigo: String(r[4] || ''), descricao: String(r[5] || ''),
     antes: r[6] === '' ? null : Number(r[6]), depois: r[7] === '' ? null : Number(r[7]), delta: r[8] === '' ? null : Number(r[8]), detalhes: String(r[9] || ''), quem: String(r[10] || '')
   }));
-  return { versao: versaoAtual(), inicializado: cat.itens.length > 0, itens: cat.itens.filter(i => i.ativo).map(publico), pedidos: lerPedidos().pedidos.map(semLinha),
+  return { versao: versaoAtual(), inicializado: cat.itens.length > 0, itens: cat.itens.filter(i => i.ativo).map(publico), pedidos: lerPedidos().pedidos.map(semLinha), demandas: listaDemandas(), versaoDem: Number(props().getProperty('VERSAO_DEM') || 1),
     historico: pode('auditoria') ? hist : [], gestor: dadosContato(), eu: gestorPublico(GESTOR),
     gestores: pode('usuarios') ? lerGestores().map(gestorPublico) : [gestorPublico(GESTOR)], totalGestores: lerGestores().length, maxGestores: MAX_GESTORES,
     perfis: PERFIS, permissoesLista: PERMISSOES, regras: dadosRegras(), inatividadeMin: INATIVIDADE_MIN,
@@ -991,6 +994,173 @@ function acaoResponderPedido(req) {
     } catch (e) {}
   }
   return { pedido: semLinha(p) };
+}
+
+
+/* ======================= Demandas do assistente virtual (chatbot) ======================= */
+/* Cada pessoa que conversa com o assistente tem uma "sessão" (guardada no navegador dela). Tudo o que ela pergunta, consulta e escreve
+   fica registrado como UMA demanda, que o gestor abre na aba "Demandas", confere, responde e conclui. A resposta aparece no próprio
+   assistente do solicitante (e por e-mail, quando ele informou o e-mail). Se a demanda é sobre um pedido, a resposta também vai para a conversa do pedido. */
+const SIT_DEMANDA = ['Nova', 'Em atendimento', 'Resolvida'];
+const MAX_EVENTOS = 80;
+function txtCurto(v, n) { return String(v == null ? '' : v).replace(/\s+/g, ' ').trim().slice(0, n); }
+function novaVersaoDem() { props().setProperty('VERSAO_DEM', String(Number(props().getProperty('VERSAO_DEM') || 1) + 1)); }
+function lerDemandas() {
+  const sh = aba('demandas');
+  const lista = linhas(sh).map((r, i) => {
+    let eventos = []; try { eventos = JSON.parse(r[13] || '[]'); } catch (e) {}
+    return { linha: i + 2, protocolo: String(r[0]), sessao: String(r[1]), criadaISO: iso(r[2]), atualizadaISO: iso(r[3]), nome: String(r[4] || ''), setor: String(r[5] || ''),
+      email: String(r[6] || ''), telefone: String(r[7] || ''), pedido: String(r[8] || ''), assunto: String(r[9] || ''), situacao: SIT_DEMANDA.indexOf(r[10]) >= 0 ? r[10] : 'Nova',
+      naoLida: r[11] === 'SIM', aguarda: r[12] === 'SIM', eventos };
+  }).filter(d => d.protocolo);
+  return { sh, lista };
+}
+function linhaDemanda(d) {
+  let ev = d.eventos.slice(-MAX_EVENTOS), json = JSON.stringify(ev);
+  while (json.length > 45000 && ev.length > 5) { ev = ev.slice(1); json = JSON.stringify(ev); }
+  return [d.protocolo, d.sessao, dataValida(d.criadaISO), new Date(), seguro(d.nome), seguro(d.setor), seguro(d.email), seguro(d.telefone), seguro(d.pedido), seguro(d.assunto),
+    d.situacao, d.naoLida ? 'SIM' : 'NÃO', d.aguarda ? 'SIM' : 'NÃO', json];
+}
+function resumoDemanda(d) {
+  const ev = d.eventos, ult = ev[ev.length - 1] || {};
+  return { protocolo: d.protocolo, criadaISO: d.criadaISO, atualizadaISO: d.atualizadaISO, nome: d.nome, setor: d.setor, email: d.email, telefone: d.telefone, pedido: d.pedido,
+    assunto: d.assunto, situacao: d.situacao, naoLida: d.naoLida, aguarda: d.aguarda, total: ev.length,
+    mensagens: ev.filter(e => e.t === 'mensagem').length, respostas: ev.filter(e => e.de === 'gestor').length,
+    ultimo: { de: ult.de || '', t: ult.t || '', texto: String(ult.texto || '').slice(0, 140), emISO: ult.emISO || '' } };
+}
+function listaDemandas() {
+  return lerDemandas().lista.map(resumoDemanda).sort((a, b) => String(b.atualizadaISO).localeCompare(String(a.atualizadaISO))).slice(0, 600);
+}
+function emailValido(v) { return /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(String(v || '')); }
+function acaoDemandaEvento(req) {
+  const sessao = String(req.sessao || '').replace(/[^A-Za-z0-9]/g, '').slice(0, 40);
+  if (sessao.length < 8) throw amigavel('Sessão inválida. Recarregue a página.');
+  const evs = Array.isArray(req.eventos) ? req.eventos.slice(0, 20) : [];
+  if (!evs.length) return {};
+  const encaminhar = !!req.encaminhar, c = req.contato || {};
+  const cache = CacheService.getScriptCache(), chave = 'dem_' + sessao, n = Number(cache.get(chave) || 0);
+  if (n >= 60) throw amigavel('Muitas interações seguidas. Aguarde alguns minutos ou fale com o almoxarifado por telefone.');
+  cache.put(chave, String(n + 1), 900);
+  if (encaminhar) {
+    if (txtCurto(c.nome, 80).length < 3) throw amigavel('Informe o seu nome para o almoxarifado poder responder.');
+    if (!emailValido(c.email) && String(c.telefone || '').replace(/\D/g, '').length < 8) throw amigavel('Informe um e-mail ou um telefone para contato.');
+  }
+  const lock = bloquear();
+  let d, ehNova = false;
+  try {
+    const { sh, lista } = lerDemandas(), agora = new Date().toISOString();
+    d = lista.find(x => x.sessao === sessao);
+    if (!d) {
+      ehNova = true;
+      const maior = lista.reduce((m, x) => Math.max(m, Number(String(x.protocolo).replace(/\D/g, '')) || 0), 0);
+      d = { linha: 0, protocolo: 'DEM-' + String(maior + 1).padStart(4, '0'), sessao, criadaISO: agora, nome: '', setor: '', email: '', telefone: '', pedido: '', assunto: '', situacao: 'Nova', naoLida: false, aguarda: false, eventos: [] };
+    }
+    if (txtCurto(c.nome, 80)) d.nome = txtCurto(c.nome, 80);
+    if (txtCurto(c.setor, 60)) d.setor = txtCurto(c.setor, 60);
+    if (emailValido(c.email)) d.email = txtCurto(c.email, 120).toLowerCase();
+    if (txtCurto(c.telefone, 30)) d.telefone = txtCurto(c.telefone, 30);
+    if (txtCurto(req.assunto, 80)) d.assunto = txtCurto(req.assunto, 80);
+    let seq = d.eventos.length ? Number(d.eventos[d.eventos.length - 1].i) || d.eventos.length : 0;
+    evs.forEach(e => {
+      const t = ['pergunta', 'material', 'pedido', 'mensagem'].indexOf(e.t) >= 0 ? e.t : 'pergunta';
+      const texto = t === 'mensagem' ? textoConversa(e.texto) : txtCurto(e.texto, 300);
+      if (!texto) return;
+      d.eventos.push({ i: ++seq, t, de: 'solicitante', texto, ref: txtCurto(e.ref, 60), emISO: agora });
+      if ((t === 'pedido' || (t === 'mensagem' && e.ref)) && e.ref) {   // só vincula o pedido se o e-mail confere com o do pedido
+        const num = txtCurto(e.ref, 30), ped = lerPedidos().pedidos.find(x => x.numero === num);
+        if (ped && String(ped.solicitante.email || '').toLowerCase() === String(e.email || '').trim().toLowerCase()) d.pedido = num;
+      }
+    });
+    d.naoLida = true;
+    if (encaminhar) { d.aguarda = true; if (d.situacao === 'Resolvida') d.situacao = 'Nova'; }
+    d.eventos = d.eventos.slice(-MAX_EVENTOS);
+    if (d.linha) sh.getRange(d.linha, 1, 1, 14).setValues([linhaDemanda(d)]);
+    else sh.getRange(sh.getLastRow() + 1, 1, 1, 14).setValues([linhaDemanda(d)]);
+    novaVersaoDem();
+  } finally { lock.releaseLock(); }
+  if (encaminhar && ENVIAR_EMAIL && typeof MailApp !== 'undefined') {
+    const g = dadosContato(), msg = evs.filter(e => e.t === 'mensagem').map(e => textoConversa(e.texto)).join('\n');
+    if (g.email) {
+      try {
+        enviarEmail({ to: g.email, subject: 'Nova demanda ' + d.protocolo + ' no assistente – ' + ORGAO + ' (não responda)', name: NOME_REMETENTE,
+          htmlBody: '<div style="font-family:Arial,sans-serif;color:#17201D"><p style="font-size:12px;color:#5B6964">' + ORGAO + ' · Almoxarifado</p>' +
+            '<p><b>' + esc(d.nome) + '</b>' + (d.setor ? ' (' + esc(d.setor) + ')' : '') + ' deixou uma mensagem no assistente (demanda <b>' + esc(d.protocolo) + '</b>)' + (d.assunto ? ' sobre <i>' + esc(d.assunto) + '</i>' : '') + ':</p>' +
+            '<blockquote style="border-left:4px solid #1E5240;margin:0;padding:8px 12px;background:#F4F7F6">' + esc(msg).replace(/\n/g, '<br>') + '</blockquote>' +
+            '<p>Responda pela área do gestor, na aba <b>Demandas</b>.</p><p style="color:#5B6964;font-size:12px">E-mail automático. Não responda.</p></div>' });
+      } catch (e) {}
+    }
+  }
+  return { protocolo: d.protocolo, situacao: d.situacao, respostas: d.eventos.filter(e => e.de === 'gestor') };
+}
+function acaoDemandaConsultar(req) {
+  const sessao = String(req.sessao || '').replace(/[^A-Za-z0-9]/g, '').slice(0, 40);
+  if (sessao.length < 8) return { protocolo: '', respostas: [] };
+  const d = lerDemandas().lista.find(x => x.sessao === sessao);
+  if (!d) return { protocolo: '', respostas: [] };
+  return { protocolo: d.protocolo, situacao: d.situacao, aguarda: d.aguarda, pedido: d.pedido, respostas: d.eventos.filter(e => e.de === 'gestor').map(e => ({ i: e.i, texto: e.texto, nome: e.nome || '', emISO: e.emISO })) };
+}
+function acaoDemandaDetalhe(req) {
+  const lock = bloquear();
+  try {
+    const { sh, lista } = lerDemandas(), d = lista.find(x => x.protocolo === String(req.protocolo));
+    if (!d) throw amigavel('Demanda não encontrada.');
+    if (d.naoLida && req.ler !== false) { d.naoLida = false; sh.getRange(d.linha, 12).setValue('NÃO'); novaVersaoDem(); }
+    return { demanda: Object.assign(resumoDemanda(d), { eventos: d.eventos }) };
+  } finally { lock.releaseLock(); }
+}
+function acaoDemandaResponder(req) {
+  const texto = textoConversa(req.texto);
+  if (texto.length < 2) throw amigavel('Escreva a resposta.');
+  const lock = bloquear();
+  let d, mirror = null;
+  try {
+    const { sh, lista } = lerDemandas();
+    d = lista.find(x => x.protocolo === String(req.protocolo));
+    if (!d) throw amigavel('Demanda não encontrada.');
+    const agora = new Date().toISOString(), seq = d.eventos.length ? Number(d.eventos[d.eventos.length - 1].i) || d.eventos.length : 0;
+    d.eventos.push({ i: seq + 1, t: 'resposta', de: 'gestor', nome: GESTOR.nome, texto, emISO: agora });
+    d.eventos = d.eventos.slice(-MAX_EVENTOS);
+    d.aguarda = false; d.naoLida = false;
+    if (d.situacao === 'Nova') d.situacao = 'Em atendimento';
+    if (SIT_DEMANDA.indexOf(req.situacao) >= 0) d.situacao = req.situacao;
+    sh.getRange(d.linha, 1, 1, 14).setValues([linhaDemanda(d)]);
+    if (d.pedido) {   // a resposta também fica na conversa do pedido
+      const r = lerPedidos(), p = r.pedidos.find(x => x.numero === d.pedido);
+      if (p) {
+        p.conversa = p.conversa || { msgs: [] }; p.conversa.msgs = p.conversa.msgs || [];
+        p.conversa.msgs.push({ de: 'gestor', nome: GESTOR.nome, texto, emISO: agora }); p.conversa.pendente = false;
+        r.sh.getRange(p.linha, 1, 1, 17).setValues([linhaPedido(p)]); mirror = p;
+      }
+    }
+    registrar([[new Date(), 'Resposta a demanda', d.pedido, '', '', d.nome + (d.setor ? ' (' + d.setor + ')' : '') + ' – ' + d.protocolo, '', '', '', texto.slice(0, 300)]]);
+    novaVersaoDem(); if (mirror) novaVersao();
+  } finally { lock.releaseLock(); }
+  const para = d.email || (mirror && mirror.solicitante.email) || '';
+  if (ENVIAR_EMAIL && para && typeof MailApp !== 'undefined') {
+    try {
+      const site = props().getProperty('SITE_URL') || '', link = site ? site + 'solicitante.html?acompanhar=1' + (d.pedido ? '&pedido=' + encodeURIComponent(d.pedido) : '') : '';
+      enviarEmail({ to: para, subject: 'Resposta do almoxarifado – ' + d.protocolo + ' – ' + ORGAO + ' (não responda)', name: NOME_REMETENTE,
+        htmlBody: '<div style="font-family:Arial,sans-serif;color:#17201D"><p style="font-size:12px;color:#5B6964">' + ORGAO + ' · Almoxarifado</p>' +
+          '<p>Olá' + (d.nome ? ', ' + esc(d.nome.split(' ')[0]) : '') + '. O almoxarifado respondeu à sua mensagem (<b>' + esc(d.protocolo) + '</b>):</p>' +
+          '<blockquote style="border-left:4px solid #1E5240;margin:0;padding:8px 12px;background:#F4F7F6">' + esc(texto).replace(/\n/g, '<br>') + '</blockquote>' +
+          (link ? '<p><a href="' + link + '">Abrir o assistente</a> para continuar a conversa.</p>' : '') +
+          '<p style="color:#5B6964;font-size:12px">E-mail automático. Não responda: use o assistente na página de pedidos.</p></div>' });
+    } catch (e) {}
+  }
+  return { demanda: Object.assign(resumoDemanda(d), { eventos: d.eventos }) };
+}
+function acaoDemandaSituacao(req) {
+  if (SIT_DEMANDA.indexOf(req.situacao) < 0) throw amigavel('Situação inválida.');
+  const lock = bloquear();
+  try {
+    const { sh, lista } = lerDemandas(), d = lista.find(x => x.protocolo === String(req.protocolo));
+    if (!d) throw amigavel('Demanda não encontrada.');
+    d.situacao = req.situacao; d.naoLida = false; if (d.situacao === 'Resolvida') d.aguarda = false;
+    sh.getRange(d.linha, 1, 1, 14).setValues([linhaDemanda(d)]);
+    registrar([[new Date(), 'Demanda ' + (d.situacao === 'Resolvida' ? 'resolvida' : 'atualizada'), d.pedido, '', '', d.nome + ' – ' + d.protocolo, '', '', '', 'Situação: ' + d.situacao]]);
+    novaVersaoDem();
+    return { demanda: Object.assign(resumoDemanda(d), { eventos: d.eventos }) };
+  } finally { lock.releaseLock(); }
 }
 
 /* Atendimento parcial: o gestor pode ir salvando as quantidades e voltar depois para continuar (não mexe no estoque). */
