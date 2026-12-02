@@ -3,6 +3,11 @@
 > **Endereço do site:** `https://SEU-USUARIO.github.io/NOME-DO-REPOSITORIO/`
 > Esta página é o código. O site fica no endereço acima, depois de ativar o GitHub Pages (Parte 1).
 
+## Versão 49 – tela de entrada do gestor
+
+- A tela de usuário e senha (e o primeiro acesso) do gestor usa a mesma paleta do cartão "Área do gestor": painel creme `#FBF5E4`, borda `#EADFB9`, títulos e botão em dourado-marrom `#7A5A14`, campos em creme com foco dourado. Celular e modo escuro ajustados.
+- Atualização: substitua os 9 arquivos; o `Code.gs` não mudou.
+
 ## Versão 48 – assistente e área do gestor
 
 - **Assistente:** saiu a frase "Eu nunca mostro as quantidades em estoque". O menu lateral deixou de repetir as perguntas que já aparecem dentro do chat (Como faço um pedido, Acompanhar meu pedido, Ver se um material está disponível, Quando posso retirar e Falar com o almoxarifado); elas continuam no chat.

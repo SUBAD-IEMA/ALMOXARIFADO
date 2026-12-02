@@ -1889,6 +1889,47 @@ table.t-cat tr.group td,.pg-gestor tr.group td{padding-left:20px}
 }
 .pg-gestor .lateral-links #btn-sair,.pg-gestor #btn-sair{color:#7A5A14!important;font-weight:700}
 @media (prefers-color-scheme:dark){.pg-gestor .lateral-links #btn-sair,.pg-gestor #btn-sair{color:#E8C777!important}}
+
+/* ---------- VERSÃO 49 – tela de entrada do gestor nas cores do cartão "Área do gestor" ---------- */
+.pg-gestor:not(.logado){background:linear-gradient(160deg,#FBF5E4 0%,#FDFAF1 55%,#F6EDD2 100%)}
+.pg-gestor .login-caixa{background:#fff;border:1px solid #EADFB9;border-radius:26px;box-shadow:0 30px 60px -30px rgba(122,90,20,.38),0 2px 8px rgba(122,90,20,.08);width:min(900px,100%)}
+.pg-gestor .login-marca{background:#FBF5E4;color:#5E5338;border-right:1px solid #EADFB9;padding:32px 34px 30px;align-items:flex-start}
+.pg-gestor .login-marca::before{content:"";position:absolute;right:-90px;bottom:-110px;width:340px;height:340px;border-radius:50%;box-shadow:0 0 0 28px rgba(201,162,75,.10),0 0 0 62px rgba(201,162,75,.07),0 0 0 100px rgba(201,162,75,.05);pointer-events:none}
+.pg-gestor .login-marca .lateral-logo{max-width:230px;background:#fff;box-shadow:0 0 0 1px #EADFB9,0 10px 20px -14px rgba(122,90,20,.4);border-radius:16px;padding:10px 12px;position:relative}
+.pg-gestor .login-marca h1{color:#7A5A14;font-size:32px;position:relative}
+.pg-gestor .login-marca h1::after{content:"";display:block;width:42px;height:3px;border-radius:2px;background:#C9A24B;margin-top:14px}
+.pg-gestor .login-marca p{color:#5E5338;opacity:1;position:relative;font-size:14.5px;line-height:1.55}
+.pg-gestor .login .card{background:#fff;padding:34px 34px 26px}
+.pg-gestor .login .lock{width:46px;height:46px;border-radius:14px;background:#FBF5E4;color:#7A5A14;box-shadow:0 0 0 1px #EADFB9;display:grid;place-items:center;margin-bottom:14px}
+.pg-gestor .login h2{color:#7A5A14;font-size:24px;letter-spacing:-.02em}
+.pg-gestor .login .sub{color:#8A7D5C;font-size:13.5px;line-height:1.55;margin:0 0 18px}
+.pg-gestor .login .field{color:#5E5338;font-size:12.5px;font-weight:650}
+.pg-gestor .login .field input{height:46px;border-radius:12px;background:#FDFAF1;border:0;box-shadow:inset 0 0 0 1px #EADFB9;color:#2A2314;font-size:15px}
+.pg-gestor .login .field input:focus{background:#fff;outline:0;box-shadow:inset 0 0 0 1.5px #C9A24B,0 0 0 4px rgba(201,162,75,.25)}
+.pg-gestor .login .lembrar{color:#2A2314}
+.pg-gestor .login .lembrar input{accent-color:#7A5A14}
+.pg-gestor .login .btn.primary{background:#7A5A14;border-color:#7A5A14;color:#fff;border-radius:999px;box-shadow:0 12px 22px -14px rgba(122,90,20,.8)}
+.pg-gestor .login .btn.primary:hover{background:#92701F;border-color:#92701F}
+.pg-gestor .login .link-acao{color:#7A5A14;font-weight:650}
+.pg-gestor .login .hint-txt{color:#8A7D5C}
+@media (max-width:900px){
+  .pg-gestor .login-marca{border-right:0;border-bottom:1px solid #EADFB9;padding:20px 22px}
+  .pg-gestor .login-marca .lateral-logo{max-width:150px;padding:6px 8px}
+  .pg-gestor .login-marca h1{font-size:24px;margin-top:4px}
+  .pg-gestor .login-marca p{display:none}
+  .pg-gestor .login .card{padding:22px}
+}
+@media (prefers-color-scheme:dark){
+  .pg-gestor:not(.logado){background:#15110A}
+  .pg-gestor .login-caixa{background:#1E190E;border-color:#3A3118}
+  .pg-gestor .login-marca{background:#251F11;border-color:#3A3118;color:#CFC2A0}
+  .pg-gestor .login-marca h1,.pg-gestor .login h2,.pg-gestor .login .link-acao{color:#E8C777}
+  .pg-gestor .login-marca p,.pg-gestor .login .field,.pg-gestor .login .lembrar{color:#CFC2A0}
+  .pg-gestor .login .card{background:#1E190E}
+  .pg-gestor .login .field input{background:#251F11;color:#F3EBD4;box-shadow:inset 0 0 0 1px #54471F}
+  .pg-gestor .login .btn.primary{background:#C9A24B;border-color:#C9A24B;color:#241A05}
+  .pg-gestor .login .lock{background:#2A2414;color:#E8C777;box-shadow:0 0 0 1px #54471F}
+}
 </style>
 </head>
 <body class="pg-sol">
