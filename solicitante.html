@@ -1786,6 +1786,109 @@ table.t-cat tr.group td,.pg-gestor tr.group td{padding-left:20px}
 .inicio{margin-top:26px}
 .pg-inicio .nav-topo a{font-weight:700;color:var(--mata);background:var(--mata-claro);border-radius:999px;padding:7px 18px}
 @media (max-width:700px){.inicio{margin-top:18px}.inicio-hero .faixa-in{padding:18px 16px 20px}}
+
+/* =====================================================================
+   VERSÃO 48 – identidade da área do gestor nas cores do cartão "Área do gestor"
+   creme #FBF5E4 · borda #EADFB9 · dourado-marrom #7A5A14
+   ===================================================================== */
+.pg-gestor{
+  --mata:#7A5A14; --mata-2:#92701F; --mata-3:#4E3A0D; --mata-claro:#FBF5E4;
+  --papel:#FDFAF1; --sup:#FFFFFF; --sup-2:#FBF5E4; --sup-3:#F3EAD0;
+  --linha:#EADFB9; --linha-forte:#D6C48A;
+  --tinta:#2A2314; --tinta-2:#5E5338; --tinta-3:#8A7D5C;
+  --ouro:#C9A24B; --ipe:#C9A24B;
+  --sombra:0 1px 2px rgba(122,90,20,.06),0 12px 26px -16px rgba(122,90,20,.28);
+  --flutua:0 18px 48px -14px rgba(78,58,13,.32),0 2px 6px rgba(78,58,13,.08);
+  --pine:#7A5A14; --pine-soft:#FBF5E4; --paper:#FDFAF1; --surface:#FFFFFF; --surface-2:#FBF5E4; --ink:#2A2314; --muted:#5E5338; --rule:#EADFB9; --rule-strong:#D6C48A;
+  --halo:0 0 0 4px rgba(201,162,75,.25);
+  background:var(--papel);
+}
+/* menu lateral: creme do cartão, texto dourado-marrom */
+.pg-gestor .lateral{background:#FBF5E4;color:#5E5338;border-right:1px solid #EADFB9}
+.pg-gestor .lateral::after{display:none}
+.pg-gestor .lateral-marca{border-bottom:1px solid #EADFB9}
+.pg-gestor .lateral-logo{background:#fff;box-shadow:0 0 0 1px #EADFB9;border-radius:14px}
+.pg-gestor .lateral-marca b{color:#7A5A14}
+.pg-gestor .lateral-marca div span{color:#8A7D5C;opacity:1}
+.pg-gestor .lateral .tab{color:#5E5338;font-weight:600}
+.pg-gestor .lateral .tab svg{color:#8A7D5C;opacity:1}
+.pg-gestor .lateral .tab:hover{background:#F3EAD0;color:#4E3A0D}
+.pg-gestor .lateral .tab[aria-selected="true"]{background:#fff;color:#7A5A14;font-weight:700;box-shadow:0 0 0 1px #EADFB9,0 8px 16px -12px rgba(122,90,20,.45)}
+.pg-gestor .lateral .tab[aria-selected="true"] svg{color:#7A5A14}
+.pg-gestor .lateral .tab[aria-selected="true"]::before{background:#C9A24B}
+.pg-gestor .lateral .tab[data-grupo]::after{color:#A8905A}
+.pg-gestor .lateral .tab .n,.pg-gestor .tab .n{background:#7A5A14;color:#fff;box-shadow:0 0 0 3px rgba(201,162,75,.3)}
+.pg-gestor .lateral-rodape{border-top:1px solid #EADFB9}
+.pg-gestor .lateral .meta{color:#5E5338}
+.pg-gestor .eu-card{background:#fff;border:1px solid #EADFB9}
+.pg-gestor .eu-card b{color:#2A2314}
+.pg-gestor .eu-card small{color:#8A7D5C;opacity:1}
+.pg-gestor .eu-card .av{background:#7A5A14;color:#fff}
+.pg-gestor .lateral-links a{color:#7A5A14;font-weight:600}
+.pg-gestor .lateral-links a:hover{color:#4E3A0D}
+/* área principal */
+.pg-gestor .principal{background:linear-gradient(180deg,#FBF5E4 0,var(--papel) 280px) no-repeat}
+.pg-gestor .topo .gov{color:#A8905A}
+.pg-gestor .topo h1{color:#7A5A14}
+.pg-gestor .topo-sub{color:#8A7D5C}
+.pg-gestor .toolbar{background:color-mix(in srgb,#FDFAF1 92%,transparent)}
+.pg-gestor .btn{border-color:#D6C48A;color:#5E5338;background:#fff}
+.pg-gestor .btn:hover{background:#FBF5E4;border-color:#C9A24B;color:#4E3A0D}
+.pg-gestor .btn.primary{background:#7A5A14;border-color:#7A5A14;color:#fff}
+.pg-gestor .btn.primary:hover{background:#92701F;border-color:#92701F;color:#fff}
+.pg-gestor .btn.ghost{background:transparent;border-color:transparent}
+.pg-gestor .chip-f{border-color:#D6C48A;background:#fff;color:#5E5338}
+.pg-gestor .chip-f:hover{border-color:#C9A24B}
+.pg-gestor .chip-f[aria-pressed="true"]{background:#7A5A14;border-color:#7A5A14;color:#fff}
+.pg-gestor .chip-f .n{background:#F3EAD0;color:#5E5338}
+.pg-gestor .chip-f[aria-pressed="true"] .n{background:rgba(255,255,255,.22);color:#fff}
+.pg-gestor input:focus,.pg-gestor select:focus,.pg-gestor textarea:focus{border-color:#C9A24B}
+.pg-gestor .card,.pg-gestor .kpi,.pg-gestor .chart-card,.pg-gestor .listcard,.pg-gestor .table-wrap,.pg-gestor .filtro-card,.pg-gestor .filtros-rel,.pg-gestor .acesso-grid .card{border-color:#EADFB9}
+.pg-gestor .kpi b,.pg-gestor .kpi .v{color:#7A5A14}
+.pg-gestor .kpi{background:linear-gradient(180deg,#fff,#FFFDF7)}
+.pg-gestor table thead th{background:#FBF5E4;color:#8A7D5C;border-bottom:1px solid #EADFB9}
+.pg-gestor tr.group td,.pg-gestor table.t-cat tr.group td{background:#FBF5E4;color:#5E5338}
+.pg-gestor table tbody tr:hover td{background:rgba(251,245,228,.7)}
+.pg-gestor .rel-cab,.pg-gestor .comparar,.assist{border-left-color:#C9A24B}
+.pg-gestor .assist-ic{background:#C9A24B;color:#3A2A0A}
+.pg-gestor a{color:#7A5A14}
+.pg-gestor .login .card,.pg-gestor .login{--mata:#7A5A14}
+.pg-gestor .sub-tabs button[aria-selected="true"],.pg-gestor .rel-modo[aria-selected="true"],.pg-gestor .rel-abas button[aria-selected="true"]{background:#7A5A14;color:#fff;border-color:#7A5A14}
+.pg-gestor .ao-vivo{border-color:#EADFB9;background:#fff;color:#5E5338}
+.pg-gestor .rodape-gestor{color:#8A7D5C}
+/* demandas */
+.pg-gestor .dem-av{background:#FBF5E4;color:#7A5A14;box-shadow:0 0 0 1px #EADFB9}
+.pg-gestor .dem-av.grande{background:#7A5A14;color:#fff;box-shadow:none}
+.pg-gestor .dem-msg.gestor{background:#7A5A14}
+.pg-gestor .dem-cab{background:linear-gradient(180deg,#FBF5E4,#fff)}
+.pg-gestor .dem-fluxo{background:#FDFAF1}
+.pg-gestor .dem-item.ativo{border-color:#C9A24B;box-shadow:0 0 0 4px rgba(201,162,75,.22)}
+/* celular: barra superior creme */
+@media (max-width:900px){
+  .pg-gestor .principal{background:none}
+  .pg-gestor .lateral{border-right:0;border-bottom:1px solid #EADFB9}
+  .pg-gestor .lateral .tab[aria-selected="true"]::before{background:#C9A24B}
+}
+@media (prefers-color-scheme:dark){
+  .pg-gestor{--mata:#E8C777;--mata-2:#F0D48F;--mata-3:#14100A;--mata-claro:#2A2414;--papel:#15110A;--sup:#1E190E;--sup-2:#251F11;--sup-3:#2E2715;--linha:#3A3118;--linha-forte:#54471F;--tinta:#F3EBD4;--tinta-2:#CFC2A0;--tinta-3:#A09470;
+    --pine:#E8C777;--pine-soft:#2A2414;--paper:#15110A;--surface:#1E190E;--surface-2:#251F11;--ink:#F3EBD4;--muted:#CFC2A0;--rule:#3A3118;--rule-strong:#54471F}
+  .pg-gestor .lateral{background:#1B160B;border-color:#3A3118;color:#CFC2A0}
+  .pg-gestor .lateral-marca b,.pg-gestor .lateral .tab[aria-selected="true"],.pg-gestor .lateral .tab[aria-selected="true"] svg,.pg-gestor .lateral-links a{color:#E8C777}
+  .pg-gestor .lateral .tab{color:#CFC2A0}.pg-gestor .lateral .tab:hover{background:#2A2414;color:#F3EBD4}
+  .pg-gestor .lateral .tab[aria-selected="true"],.pg-gestor .eu-card{background:#251F11;box-shadow:0 0 0 1px #3A3118;border-color:#3A3118}
+  .pg-gestor .eu-card b{color:#F3EBD4}
+  .pg-gestor .principal{background:linear-gradient(180deg,#1B160B 0,var(--papel) 280px) no-repeat}
+  .pg-gestor .topo h1,.pg-gestor a,.pg-gestor .kpi b{color:#E8C777}
+  .pg-gestor .btn{background:#251F11;color:#E9DFC2;border-color:#54471F}.pg-gestor .btn:hover{background:#2E2715}
+  .pg-gestor .btn.primary{background:#C9A24B;border-color:#C9A24B;color:#241A05}
+  .pg-gestor .chip-f{background:#251F11;color:#E9DFC2;border-color:#54471F}.pg-gestor .chip-f[aria-pressed="true"]{background:#C9A24B;color:#241A05;border-color:#C9A24B}
+  .pg-gestor table thead th,.pg-gestor tr.group td{background:#251F11}
+  .pg-gestor .kpi{background:#1E190E}
+  .pg-gestor .dem-msg.gestor,.pg-gestor .dem-av.grande{background:#8F6C1D}
+  .pg-gestor .dem-cab{background:#251F11}.pg-gestor .dem-fluxo{background:#1B160B}
+}
+.pg-gestor .lateral-links #btn-sair,.pg-gestor #btn-sair{color:#7A5A14!important;font-weight:700}
+@media (prefers-color-scheme:dark){.pg-gestor .lateral-links #btn-sair,.pg-gestor #btn-sair{color:#E8C777!important}}
 </style>
 </head>
 <body class="pg-sol">
@@ -1797,7 +1900,7 @@ table.t-cat tr.group td,.pg-gestor tr.group td{padding-left:20px}
       <button type="button" role="tab" id="tab-pedido" data-aba="pedido" aria-selected="true" aria-controls="aba-pedido"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6h15l-1.5 9h-12z"/><circle cx="9" cy="20" r="1.5"/><circle cx="18" cy="20" r="1.5"/><path d="M6 6 5 3H2"/></svg>Fazer pedido</button>
       <button type="button" role="tab" id="tab-acomp" data-aba="acompanhar" aria-selected="false" aria-controls="aba-acompanhar"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="8" width="16" height="11" rx="4"/><path d="M12 4v4M8.5 13h.01M15.5 13h.01M9.5 16.5h5"/></svg>Assistente<i class="tab-ponto" id="tab-ponto" hidden></i></button>
     </div>
-    <nav class="nav-topo" aria-label="Atalhos"><a href="index.html">Início</a><a href="gestor.html">Área do gestor</a></nav>
+    <nav class="nav-topo" aria-label="Atalhos"><a href="index.html">Início</a></nav>
   </div>
 </header>
 
@@ -3484,6 +3587,7 @@ function(t){t.__bidiEngine__=t.prototype.__bidiEngine__=function(t){var r,n,i,a,
     ped_xls:     { rot: "Baixar a planilha", ico: "doc", rel: [] },
     ped_pdf:     { rot: "Baixar o PDF", ico: "doc", rel: [] }
   };
+  const MENU_INICIAL = ["como_pedir", "acompanhar", "disponibilidade", "prazos", "contato"];   // já aparecem dentro do chat; ficam fora do menu lateral
   const rotulo = k => (ASSUNTOS[k] || PED[k] || {}).rot || k;
 
   /* opts: { config, catalogo(): itens, contato(): {nome,setor,telefone,email}, solicitante(): {nome,setor,telefone,email},
@@ -3516,7 +3620,7 @@ function(t){t.__bidiEngine__=t.prototype.__bidiEngine__=function(t){var r,n,i,a,
     };
     const menu = () => {
       modo = "normal"; $i.placeholder = "Digite a sua pergunta…"; $i.type = "text";
-      const base = p ? ["ped_status", "ped_retirar", "ped_itens", "alterar", "contato"] : ["como_pedir", "acompanhar", "disponibilidade", "prazos", "contato"];
+      const base = p ? ["ped_status", "ped_retirar", "ped_itens", "alterar", "contato"] : MENU_INICIAL;
       chips(base.map(k => [k, rotulo(k)]));
     };
 
@@ -3563,7 +3667,7 @@ function(t){t.__bidiEngine__=t.prototype.__bidiEngine__=function(t){var r,n,i,a,
       prazos: () => p ? R.ped_retirar() : `Depois que você envia o pedido, o almoxarifado analisa e separa os materiais. Quando estiverem prontos, o status muda para <b>Aguardando retirada</b> e você recebe um <b>e-mail</b>. A retirada é ${onde()}, ${quando()}.<br><br>Quer saber de um pedido específico? Use <i>Acompanhar meu pedido</i>.`,
       retirada: () => `Funciona assim:<ol class="chat-lista"><li>Você envia o pedido e recebe o número.</li><li>O almoxarifado analisa e separa (atendimento total ou parcial).</li><li>O status vira <b>Aguardando retirada</b> e você recebe um e-mail.</li><li>Retire ${onde()}, ${quando()}, informando o número do pedido.</li><li>Na retirada, a entrega é registrada e o pedido é concluído.</li></ol>`,
       alterar: () => `Depois de enviado, o pedido não pode ser alterado pela página. Você pode:<ul class="chat-lista"><li><b>Acrescentar materiais:</b> faça um novo pedido na aba <i>Fazer pedido</i>.</li><li><b>Mudar quantidades ou cancelar:</b> deixe uma mensagem para o almoxarifado explicando o que precisa.</li></ul>${p ? (p.status === ST_AN ? "Como o pedido ainda está em análise, o almoxarifado consegue ajustar antes da separação." : "Como o pedido já foi tratado, o ajuste depende de avaliação do almoxarifado.") : "Se o pedido ainda não foi separado, é mais fácil ajustar."}`,
-      significados: () => `Cada material tem uma etiqueta de disponibilidade:<ul class="chat-lista"><li><span class="tag-i ok">Disponível</span> pode ser marcado e pedido normalmente.</li><li><span class="tag-i ind">Indisponível</span> está sem estoque no momento; volta a aparecer como disponível quando for reposto.</li><li><span class="tag-i cons">Sob consulta</span> aparece no catálogo, mas não pode ser pedido pela página: fale com o almoxarifado.</li></ul>Eu nunca mostro as quantidades em estoque.`,
+      significados: () => `Cada material tem uma etiqueta de disponibilidade:<ul class="chat-lista"><li><span class="tag-i ok">Disponível</span> pode ser marcado e pedido normalmente.</li><li><span class="tag-i ind">Indisponível</span> está sem estoque no momento; volta a aparecer como disponível quando for reposto.</li><li><span class="tag-i cons">Sob consulta</span> aparece no catálogo, mas não pode ser pedido pela página: fale com o almoxarifado.</li></ul>`,
       imagens: () => `São <b>meramente ilustrativas</b>. A foto pode não corresponder à marca, ao modelo, à cor ou à embalagem do item em estoque. Vale sempre a <b>descrição e o código</b> do material.`,
       quem_pode: () => `Qualquer servidor(a) do órgão pode pedir. É preciso informar <b>nome completo, setor, telefone</b> e o <b>e-mail institucional</b> (terminado em @${esc(CFG.DOMINIO_EMAIL || "iema.es.gov.br")}). O e-mail serve para avisar você sobre cada etapa e para consultar o pedido aqui.`,
       privacidade: () => `Os dados (nome, setor, telefone, e-mail e os itens pedidos) são usados <b>somente</b> para atender o pedido, avisar você e prestar contas do uso dos materiais, conforme a LGPD. Só os gestores do almoxarifado têm acesso. O aviso completo está no final da aba <i>Fazer pedido</i>.`,
@@ -3799,7 +3903,7 @@ function(t){t.__bidiEngine__=t.prototype.__bidiEngine__=function(t){var r,n,i,a,
       topicos: { ASSUNTOS, rotulo, svg }
     };
   }
-  window.ASSISTENTE = { abrir, ASSUNTOS, ICO };
+  window.ASSISTENTE = { abrir, ASSUNTOS, ICO, MENU_INICIAL };
 })();
 </script>
 <script>/* solicitante.js */
@@ -4170,7 +4274,7 @@ function(t){t.__bidiEngine__=t.prototype.__bidiEngine__=function(t){var r,n,i,a,
   }
   function montarTopicos(){
     const A = ASSISTENTE.ASSUNTOS, grupos = {};
-    Object.keys(A).forEach(k => (grupos[A[k].grupo] = grupos[A[k].grupo] || []).push(k));
+    Object.keys(A).filter(k => ASSISTENTE.MENU_INICIAL.indexOf(k) < 0).forEach(k => (grupos[A[k].grupo] = grupos[A[k].grupo] || []).push(k));
     $("#bot-topicos").innerHTML = Object.keys(grupos).map(g => `<h3>${esc(g)}</h3>` + grupos[g].map(k => `<button type="button" data-assunto="${k}"><svg viewBox="0 0 24 24" aria-hidden="true">${ASSISTENTE.ICO[A[k].ico] || ""}</svg><span>${esc(A[k].rot)}</span></button>`).join("")).join("");
   }
   function criarBot(){

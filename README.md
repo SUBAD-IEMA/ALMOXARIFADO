@@ -3,6 +3,13 @@
 > **Endereço do site:** `https://SEU-USUARIO.github.io/NOME-DO-REPOSITORIO/`
 > Esta página é o código. O site fica no endereço acima, depois de ativar o GitHub Pages (Parte 1).
 
+## Versão 48 – assistente e área do gestor
+
+- **Assistente:** saiu a frase "Eu nunca mostro as quantidades em estoque". O menu lateral deixou de repetir as perguntas que já aparecem dentro do chat (Como faço um pedido, Acompanhar meu pedido, Ver se um material está disponível, Quando posso retirar e Falar com o almoxarifado); elas continuam no chat.
+- **Solicitante:** removido o link **Área do gestor** do canto superior direito.
+- **Área do gestor:** nova identidade visual nas cores do cartão "Área do gestor" da página inicial: creme `#FBF5E4`, borda `#EADFB9` e dourado-marrom `#7A5A14`, no menu lateral, botões, filtros, tabelas, indicadores, gráficos, demandas e modo escuro.
+- Atualização: substitua os 9 arquivos; o `Code.gs` não mudou.
+
 ## Versão 47 – página inicial
 
 - Os cartões **Área do solicitante** e **Área do gestor** começam abaixo da faixa verde do título, sem sobrepô-la.
