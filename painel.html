@@ -1758,6 +1758,34 @@ table.t-cat tr.group td,.pg-gestor tr.group td{padding-left:20px}
 @media print{.bot-lado,.chat-entrada,.chat-opcoes{display:none}}
 .rodape-gestor{margin:26px 0 8px;font-size:12px;color:var(--tinta-3);text-align:center}
 .msg.formulario.enviado{opacity:1;max-width:min(80%,420px);background:var(--sup-2)}
+
+/* ---------- VERSÃO 46 – página inicial mais limpa ---------- */
+.inicio-hero .faixa-in{grid-template-columns:1fr;padding:26px 28px 44px}
+.inicio-hero h1{font-size:clamp(26px,3.4vw,38px);font-weight:760}
+.inicio-hero .faixa-sub{font-size:15px;max-width:56ch;opacity:.85;margin-top:8px}
+.inicio-hero .gov{font-size:11.5px}
+.inicio{gap:16px;margin:-26px 0 22px;max-width:880px;margin-left:auto;margin-right:auto}
+.porta{--t:var(--mata);--fundo:#EDF6F0;--borda:#CDE3D5;gap:8px;padding:18px 22px 20px;border-radius:18px;background:var(--fundo);border:1px solid var(--borda);box-shadow:none}
+.porta:hover{border-color:var(--t);box-shadow:var(--sombra);transform:translateY(-1px)}
+.porta .ico{width:40px;height:40px;border-radius:12px;background:#fff;color:var(--t);box-shadow:0 0 0 1px var(--borda)}
+.porta .ico svg{width:20px;height:20px}
+.porta h2{font-size:19px;color:var(--t);letter-spacing:-.015em}
+.porta p{font-size:13.5px;line-height:1.5;color:var(--tinta-2);max-width:none}
+.porta .ir{height:36px;padding:0 16px;border-radius:999px;background:var(--t);font-size:13.5px;margin-top:6px}
+.porta-ges{--t:#7A5A14;--fundo:#FBF5E4;--borda:#EADFB9}
+@media (prefers-color-scheme:dark){
+  .porta{--fundo:#16281F;--borda:#274236;--t:#8FD6B0}
+  .porta-ges{--fundo:#2A2414;--borda:#4A3F1F;--t:#E8C777}
+  .porta .ico{background:rgba(255,255,255,.06)}
+  .porta .ir{color:#10201A}
+}
+@media (max-width:700px){.inicio{grid-template-columns:1fr;margin-top:-22px}.inicio-hero .faixa-in{padding:18px 16px 38px}}
+
+/* ---------- VERSÃO 47 – cartões abaixo da faixa verde ---------- */
+.inicio-hero .faixa-in{padding:26px 28px 28px}
+.inicio{margin-top:26px}
+.pg-inicio .nav-topo a{font-weight:700;color:var(--mata);background:var(--mata-claro);border-radius:999px;padding:7px 18px}
+@media (max-width:700px){.inicio{margin-top:18px}.inicio-hero .faixa-in{padding:18px 16px 20px}}
 </style>
 </head>
 <body class="painel-publico">

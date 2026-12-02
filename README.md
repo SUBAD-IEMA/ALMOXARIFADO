@@ -3,6 +3,19 @@
 > **Endereço do site:** `https://SEU-USUARIO.github.io/NOME-DO-REPOSITORIO/`
 > Esta página é o código. O site fica no endereço acima, depois de ativar o GitHub Pages (Parte 1).
 
+## Versão 47 – página inicial
+
+- Os cartões **Área do solicitante** e **Área do gestor** começam abaixo da faixa verde do título, sem sobrepô-la.
+- A faixa superior da página inicial ficou só com a opção **Início**.
+- Atualização: substitua os 9 arquivos; o `Code.gs` não mudou.
+
+## Versão 46 – página inicial e solicitante mais limpas
+
+- **Página inicial:** saiu o brasão grande do topo; o título e o texto ficaram menores. Os cartões **Área do solicitante** (verde suave) e **Área do gestor** (dourado suave) ficaram menores, sem as pílulas (Fazer pedido, Assistente virtual, Acompanhar pedido, Pedidos, Estoque, Relatórios), com texto mais curto e um botão cada.
+- **Solicitante:** removidas as pílulas de etapas **Seus dados**, **Materiais** e **Enviar** do topo do pedido.
+- **Assistente:** saiu do menu lateral a pergunta "O que é um item com código AV?" e a frase "Eu nunca mostro as quantidades em estoque" da resposta sobre Disponível, Indisponível e Sob consulta.
+- **Atualização:** substitua os 9 arquivos; o `Code.gs` não mudou nesta versão.
+
 ## Versão 45 – assistente virtual (chatbot), demandas para o gestor e visual minimalista
 
 **Solicitante**

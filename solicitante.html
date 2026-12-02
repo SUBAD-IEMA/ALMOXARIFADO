@@ -1758,6 +1758,34 @@ table.t-cat tr.group td,.pg-gestor tr.group td{padding-left:20px}
 @media print{.bot-lado,.chat-entrada,.chat-opcoes{display:none}}
 .rodape-gestor{margin:26px 0 8px;font-size:12px;color:var(--tinta-3);text-align:center}
 .msg.formulario.enviado{opacity:1;max-width:min(80%,420px);background:var(--sup-2)}
+
+/* ---------- VERSÃO 46 – página inicial mais limpa ---------- */
+.inicio-hero .faixa-in{grid-template-columns:1fr;padding:26px 28px 44px}
+.inicio-hero h1{font-size:clamp(26px,3.4vw,38px);font-weight:760}
+.inicio-hero .faixa-sub{font-size:15px;max-width:56ch;opacity:.85;margin-top:8px}
+.inicio-hero .gov{font-size:11.5px}
+.inicio{gap:16px;margin:-26px 0 22px;max-width:880px;margin-left:auto;margin-right:auto}
+.porta{--t:var(--mata);--fundo:#EDF6F0;--borda:#CDE3D5;gap:8px;padding:18px 22px 20px;border-radius:18px;background:var(--fundo);border:1px solid var(--borda);box-shadow:none}
+.porta:hover{border-color:var(--t);box-shadow:var(--sombra);transform:translateY(-1px)}
+.porta .ico{width:40px;height:40px;border-radius:12px;background:#fff;color:var(--t);box-shadow:0 0 0 1px var(--borda)}
+.porta .ico svg{width:20px;height:20px}
+.porta h2{font-size:19px;color:var(--t);letter-spacing:-.015em}
+.porta p{font-size:13.5px;line-height:1.5;color:var(--tinta-2);max-width:none}
+.porta .ir{height:36px;padding:0 16px;border-radius:999px;background:var(--t);font-size:13.5px;margin-top:6px}
+.porta-ges{--t:#7A5A14;--fundo:#FBF5E4;--borda:#EADFB9}
+@media (prefers-color-scheme:dark){
+  .porta{--fundo:#16281F;--borda:#274236;--t:#8FD6B0}
+  .porta-ges{--fundo:#2A2414;--borda:#4A3F1F;--t:#E8C777}
+  .porta .ico{background:rgba(255,255,255,.06)}
+  .porta .ir{color:#10201A}
+}
+@media (max-width:700px){.inicio{grid-template-columns:1fr;margin-top:-22px}.inicio-hero .faixa-in{padding:18px 16px 38px}}
+
+/* ---------- VERSÃO 47 – cartões abaixo da faixa verde ---------- */
+.inicio-hero .faixa-in{padding:26px 28px 28px}
+.inicio{margin-top:26px}
+.pg-inicio .nav-topo a{font-weight:700;color:var(--mata);background:var(--mata-claro);border-radius:999px;padding:7px 18px}
+@media (max-width:700px){.inicio{margin-top:18px}.inicio-hero .faixa-in{padding:18px 16px 20px}}
 </style>
 </head>
 <body class="pg-sol">
@@ -1781,11 +1809,6 @@ table.t-cat tr.group td,.pg-gestor tr.group td{padding-left:20px}
       <p class="faixa-sub" id="pag-sub">Escolha os materiais, informe as quantidades e envie para pré-aprovação do almoxarifado.</p>
     </div>
   </div>
-  <ol class="passos wrap" id="passos" aria-label="Etapas do pedido">
-    <li data-passo="dados"><button type="button" data-ir="dados"><span class="pn">1</span><span><b>Seus dados</b><small id="passo-dados">Nome, setor, telefone e e-mail</small></span></button></li>
-    <li data-passo="materiais"><button type="button" data-ir="materiais"><span class="pn">2</span><span><b>Materiais</b><small id="passo-mat">Marque os itens e as quantidades</small></span></button></li>
-    <li data-passo="enviar"><button type="button" data-ir="enviar"><span class="pn">3</span><span><b>Enviar</b><small>Confira e envie para pré-aprovação</small></span></button></li>
-  </ol>
 </section>
 
 <main class="wrap" id="conteudo">
@@ -3446,9 +3469,8 @@ function(t){t.__bidiEngine__=t.prototype.__bidiEngine__=function(t){var r,n,i,a,
     retirada:     { rot: "Como funciona a retirada?", ico: "caixa", grupo: "Pedidos", rel: ["prazos", "acompanhar", "contato"] },
     acompanhar:   { rot: "Acompanhar meu pedido", ico: "busca", grupo: "Pedidos", rel: ["prazos", "retirada", "alterar"] },
     alterar:      { rot: "Alterar ou cancelar um pedido", ico: "editar", grupo: "Pedidos", rel: ["acompanhar", "contato", "prazos"] },
-    disponibilidade: { rot: "Ver se um material está disponível", ico: "busca", grupo: "Materiais", rel: ["significados", "como_pedir", "av"] },
-    significados: { rot: "O que significam Disponível, Indisponível e Sob consulta?", ico: "tag", grupo: "Materiais", rel: ["av", "disponibilidade", "como_pedir"] },
-    av:           { rot: "O que é um item com código AV?", ico: "info", grupo: "Materiais", rel: ["significados", "disponibilidade", "como_pedir"] },
+    disponibilidade: { rot: "Ver se um material está disponível", ico: "busca", grupo: "Materiais", rel: ["significados", "como_pedir"] },
+    significados: { rot: "O que significam Disponível, Indisponível e Sob consulta?", ico: "tag", grupo: "Materiais", rel: ["disponibilidade", "como_pedir"] },
     imagens:      { rot: "As imagens são fiéis ao material?", ico: "imagem", grupo: "Materiais", rel: ["disponibilidade", "como_pedir"] },
     quem_pode:    { rot: "Quem pode pedir e quais dados preciso informar?", ico: "pessoa", grupo: "Atendimento", rel: ["como_pedir", "privacidade"] },
     privacidade:  { rot: "Meus dados estão seguros?", ico: "escudo", grupo: "Atendimento", rel: ["quem_pode", "contato"] },
@@ -3542,7 +3564,6 @@ function(t){t.__bidiEngine__=t.prototype.__bidiEngine__=function(t){var r,n,i,a,
       retirada: () => `Funciona assim:<ol class="chat-lista"><li>Você envia o pedido e recebe o número.</li><li>O almoxarifado analisa e separa (atendimento total ou parcial).</li><li>O status vira <b>Aguardando retirada</b> e você recebe um e-mail.</li><li>Retire ${onde()}, ${quando()}, informando o número do pedido.</li><li>Na retirada, a entrega é registrada e o pedido é concluído.</li></ol>`,
       alterar: () => `Depois de enviado, o pedido não pode ser alterado pela página. Você pode:<ul class="chat-lista"><li><b>Acrescentar materiais:</b> faça um novo pedido na aba <i>Fazer pedido</i>.</li><li><b>Mudar quantidades ou cancelar:</b> deixe uma mensagem para o almoxarifado explicando o que precisa.</li></ul>${p ? (p.status === ST_AN ? "Como o pedido ainda está em análise, o almoxarifado consegue ajustar antes da separação." : "Como o pedido já foi tratado, o ajuste depende de avaliação do almoxarifado.") : "Se o pedido ainda não foi separado, é mais fácil ajustar."}`,
       significados: () => `Cada material tem uma etiqueta de disponibilidade:<ul class="chat-lista"><li><span class="tag-i ok">Disponível</span> pode ser marcado e pedido normalmente.</li><li><span class="tag-i ind">Indisponível</span> está sem estoque no momento; volta a aparecer como disponível quando for reposto.</li><li><span class="tag-i cons">Sob consulta</span> aparece no catálogo, mas não pode ser pedido pela página: fale com o almoxarifado.</li></ul>Eu nunca mostro as quantidades em estoque.`,
-      av: () => `Itens com código iniciado em <b>AV</b> não têm controle de estoque: o saldo aparece como zero, <b>mas você pode pedir normalmente</b>, informando a quantidade de que precisa. O almoxarifado atende conforme a disponibilidade no momento da separação.`,
       imagens: () => `São <b>meramente ilustrativas</b>. A foto pode não corresponder à marca, ao modelo, à cor ou à embalagem do item em estoque. Vale sempre a <b>descrição e o código</b> do material.`,
       quem_pode: () => `Qualquer servidor(a) do órgão pode pedir. É preciso informar <b>nome completo, setor, telefone</b> e o <b>e-mail institucional</b> (terminado em @${esc(CFG.DOMINIO_EMAIL || "iema.es.gov.br")}). O e-mail serve para avisar você sobre cada etapa e para consultar o pedido aqui.`,
       privacidade: () => `Os dados (nome, setor, telefone, e-mail e os itens pedidos) são usados <b>somente</b> para atender o pedido, avisar você e prestar contas do uso dos materiais, conforme a LGPD. Só os gestores do almoxarifado têm acesso. O aviso completo está no final da aba <i>Fazer pedido</i>.`,
@@ -3707,7 +3728,6 @@ function(t){t.__bidiEngine__=t.prototype.__bidiEngine__=function(t){var r,n,i,a,
       if(/status|situacao|andamento|aprovad|analis/.test(n)) return p ? "ped_status" : "acompanhar";
       if(/atendid|entreg|faltou|falt|parcial|recebi|itens do pedido/.test(n)) return p ? "ped_itens" : "acompanhar";
       if(/como (faco|fazer|pedir|solicito|solicitar)|fazer (um )?pedido|solicitar|passo a passo/.test(n)) return "como_pedir";
-      if(/\bav\b|codigo av|sem estoque controle/.test(n)) return "av";
       if(/sob consulta|indisponivel|o que significa|significam/.test(n)) return "significados";
       if(/imagem|foto|figura/.test(n)) return "imagens";
       if(/lgpd|privacidade|dados pessoais|seguranca|meus dados/.test(n)) return "privacidade";
@@ -3862,15 +3882,7 @@ function(t){t.__bidiEngine__=t.prototype.__bidiEngine__=function(t){var r,n,i,a,
     st.textContent = e.length ? "Para enviar o pedido, falta preencher: " + e.map(c => ROTULOS[c]).join(", ") + "." : "Dados do solicitante completos.";
     passos();
   }
-  /* Etapas no topo (dados → materiais → envio): concluídas em amarelo, a próxima em destaque. */
-  function passos(){
-    const el = $("#passos"); if(!el) return;
-    const dadosOk = !errosDados().e.length, n = Object.keys(sel || {}).length, un = Object.values(sel || {}).reduce((a, b) => a + (Number(b) || 0), 0);
-    const feito = { dados: dadosOk, materiais: n > 0 && un > 0, enviar: false }, atual = !feito.dados ? "dados" : !feito.materiais ? "materiais" : "enviar";
-    el.querySelectorAll("li[data-passo]").forEach(li => { li.classList.toggle("feito", !!feito[li.dataset.passo]); li.classList.toggle("atual", li.dataset.passo === atual); });
-    $("#passo-dados").textContent = dadosOk ? "Dados completos" : "Nome, setor, telefone e e-mail";
-    $("#passo-mat").textContent = n ? `${fmtI(n)} ${n === 1 ? "item" : "itens"} · ${fmtI(un)} ${un === 1 ? "unidade" : "unidades"}` : "Marque os itens e as quantidades";
-  }
+  const passos = () => {};   // as pílulas de etapas foram removidas da tela
   function lerSolicitante(){
     const { s, e } = errosDados();
     CAMPOS.forEach(c => $("#f-" + c).classList.toggle("invalid", e.includes(c)));
@@ -3972,12 +3984,6 @@ function(t){t.__bidiEngine__=t.prototype.__bidiEngine__=function(t){var r,n,i,a,
   $("#rp-lista").addEventListener("click", e => { const b = e.target.closest("[data-tirar]"); if(!b) return; desmarcar(b.dataset.tirar); filtrar(); });
   $("#rp-enviar").onclick = () => iniciarEnvio();
   $("#grupos-chips").addEventListener("click", e => { const b = e.target.closest("[data-grupo]"); if(!b) return; natSel.value = b.dataset.grupo; filtrar(); });
-  $("#passos").addEventListener("click", e => {
-    const b = e.target.closest("[data-ir]"); if(!b) return;
-    if(b.dataset.ir === "dados"){ $("#dados").scrollIntoView({ behavior: "smooth", block: "start" }); setTimeout(() => { const f = CAMPOS.find(c => !$("#" + c).value.trim()) || "nome"; $("#" + f).focus({ preventScroll: true }); }, 350); }
-    else if(b.dataset.ir === "materiais"){ $("#materiais").scrollIntoView({ behavior: "smooth", block: "start" }); setTimeout(() => $("#q").focus({ preventScroll: true }), 350); }
-    else iniciarEnvio();
-  });
   function definir(id, v){ v = Math.max(0, Math.floor(Number(v) || 0)); if(v > 0 || id in sel) sel[id] = v; linha(porId[id]); totais(); if(previewId === id) mostrar(id); }
   function desmarcar(id){ delete sel[id]; if(porId[id]) linha(porId[id]); totais(); if(previewId === id) mostrar(id); }
 
@@ -4157,7 +4163,6 @@ function(t){t.__bidiEngine__=t.prototype.__bidiEngine__=function(t){var r,n,i,a,
     abaPedido.hidden = nome !== "pedido"; abaAssist.hidden = nome !== "acompanhar";
     document.querySelectorAll(".sol-abas [data-aba]").forEach(b => b.setAttribute("aria-selected", String(b.dataset.aba === nome)));
     $("#barra-movel").hidden = nome !== "pedido"; document.body.classList.toggle("na-aba-acomp", nome === "acompanhar");
-    $("#passos").hidden = nome !== "pedido";
     $("#pag-tit").textContent = TEXTOS_ABA[nome][0]; $("#pag-sub").textContent = TEXTOS_ABA[nome][1];
     if(nome === "acompanhar") $("#tab-ponto").hidden = true;
     const u = new URL(location.href); if(nome === "acompanhar") u.searchParams.set("acompanhar", "1"); else { u.searchParams.delete("acompanhar"); u.searchParams.delete("pedido"); } history.replaceState(null, "", u);
