@@ -3,6 +3,11 @@
 > **Endereço do site:** `https://SEU-USUARIO.github.io/NOME-DO-REPOSITORIO/`
 > Esta página é o código. O site fica no endereço acima, depois de ativar o GitHub Pages (Parte 1).
 
+## Versão 50 – cor da área do gestor
+
+- Toda a área do gestor (tela de entrada, menu, Visão geral, Pedidos, Demandas, Catálogo, Relatórios, Histórico e Gestores) trocou o amarelo por um **azul-petróleo escuro** (`#243447`, com menu lateral escuro e fundos `#EEF2F6`/bordas `#DCE3EA`), inclusive os gráficos, o modo escuro e o cartão "Área do gestor" da página inicial. As cores de status (verde, azul, vermelho e âmbar de "em análise") continuam como antes.
+- Atualização: substitua os 9 arquivos; o `Code.gs` não mudou.
+
 ## Versão 49 – tela de entrada do gestor
 
 - A tela de usuário e senha (e o primeiro acesso) do gestor usa a mesma paleta do cartão "Área do gestor": painel creme `#FBF5E4`, borda `#EADFB9`, títulos e botão em dourado-marrom `#7A5A14`, campos em creme com foco dourado. Celular e modo escuro ajustados.
