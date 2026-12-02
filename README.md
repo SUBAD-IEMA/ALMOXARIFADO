@@ -3,6 +3,18 @@
 > **Endereço do site:** `https://SEU-USUARIO.github.io/NOME-DO-REPOSITORIO/`
 > Esta página é o código. O site fica no endereço acima, depois de ativar o GitHub Pages (Parte 1).
 
+## Versão 51 – modo claro / escuro e códigos AV sempre pedíveis
+
+**Modo claro e modo escuro.** Nas telas do solicitante e do gestor (e na página inicial) aparece o seletor **☀ Claro | ☾ Escuro**: no solicitante fica na faixa superior; no gestor fica no alto da página (ao lado de "Atualizado às") e também na tela de entrada. A escolha fica salva no navegador de cada pessoa; enquanto ninguém escolher, vale o tema do aparelho. Os gráficos do gestor são redesenhados com as cores do tema escolhido. Arquivo novo na montagem: `parts/js/tema.js` (já embutido nas páginas – a estrutura de 9 arquivos não muda).
+
+**Códigos AV sempre podem ser pedidos, mesmo com estoque 0.**
+- O reconhecimento do código AV ficou mais flexível: `AV-026868`, `AV 026868`, `AV026868` (maiúsculas ou minúsculas) valem como AV.
+- A marca automática de "Indisponível" (estoque zerado) **nunca** vale para AV, nem na leitura do catálogo, nem no pedido.
+- Uma única vez, ao abrir o sistema após atualizar o `Code.gs`, a rotina `liberarAV_V51` retira da planilha as marcas antigas de "Indisponível" (automáticas ou gravadas por engano) dos materiais AV e registra isso no Histórico. Depois disso, o gestor continua podendo bloquear um item AV de propósito ligando o botão **Indisponível** ou **Sob consulta** no Catálogo.
+- Materiais que não são AV continuam como antes: estoque zero deixa o item indisponível e a quantidade pedida não pode passar do estoque.
+
+**Para atualizar:** substitua os arquivos no GitHub e cole o novo `Code.gs` no Apps Script (Implantar → Gerenciar implantações → Editar → Nova versão). Abra a página uma vez para a limpeza das marcas rodar.
+
 ## Versão 50 – cor da área do gestor
 
 - Toda a área do gestor (tela de entrada, menu, Visão geral, Pedidos, Demandas, Catálogo, Relatórios, Histórico e Gestores) trocou o amarelo por um **azul-petróleo escuro** (`#243447`, com menu lateral escuro e fundos `#EEF2F6`/bordas `#DCE3EA`), inclusive os gráficos, o modo escuro e o cartão "Área do gestor" da página inicial. As cores de status (verde, azul, vermelho e âmbar de "em análise") continuam como antes.

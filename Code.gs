@@ -216,15 +216,17 @@ function simNao(v) { return v === true || String(v).toUpperCase() === 'SIM'; }
 /* Coluna "Controla quantidade": vazio ou SIM = a "Quantidade disponível" está ligada (o gestor informa a quantidade e o estoque é controlado);
    NÃO = desligada (o solicitante pede sem quantidade cadastrada; não há baixa de estoque). */
 /* Código AV (Catálogo GOV ES): quantidade disponível sempre 0 e pedido liberado, sem controle de estoque. */
-function ehCodigoAV(c) { return /^AV-/i.test(String(c == null ? '' : c).trim()); }
+function ehCodigoAV(c) { return /^AV(?![A-Za-zÀ-ÿ])/i.test(String(c == null ? '' : c).trim()); }   // AV-026868, AV 026868, AV026868 (maiúsculas ou minúsculas)
 function ctlOn(v) { if (v === false) return false; const t = String(v == null ? '' : v).toUpperCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').trim(); return !(t === 'NAO' || t === 'FALSE' || t === '0'); }
 /* Tipo do código do material (usado nos relatórios): AV (Catálogo GOV ES), código do relatório de estoque (ex.: 48288-1), interno do almoxarifado (ALM-…) ou outro. */
 function tipoCodigo(c) {
   c = String(c == null ? '' : c).trim().toUpperCase();
-  return /^AV-/.test(c) ? 'AV' : /^ALM-/.test(c) ? 'ALM' : /^\d+-\d+[A-Z]?$/.test(c) ? 'EST' : 'OUTRO';
+  return ehCodigoAV(c) ? 'AV' : /^ALM-/.test(c) ? 'ALM' : /^\d+-\d+[A-Z]?$/.test(c) ? 'EST' : 'OUTRO';
 }
 const ROTULO_TIPO_CODIGO = { AV: 'AV – Catálogo GOV ES', EST: 'Estoque (ex.: 48288-1)', ALM: 'Interno (ALM-…)', OUTRO: 'Outro código' };
 /* Coluna "Indisponível" do catálogo: SIM (ligado pelo gestor), AUTO (ligado sozinho porque o estoque zerou) ou NÃO. */
+/* Código AV: só vale o "Indisponível" ligado à mão pelo gestor; a marca automática (estoque zerado) nunca bloqueia o pedido. */
+function indManual(v) { return v === true || String(v).toUpperCase() === 'SIM'; }
 function indOn(v) { const t = String(v).toUpperCase(); return v === true || t === 'SIM' || t === 'AUTO'; }
 /* ======================= Estoque mínimo por material ======================= */
 /* Sugestão inicial, analisando a descrição e a unidade de cada material:
@@ -296,7 +298,7 @@ function lerCatalogo() {
   const itens = linhas(sh).map((r, i) => ({
     linha: i + 2, id: String(r[COL.id]), codigo: String(r[COL.codigo]), descricao: String(r[COL.descricao]), unidade: String(r[COL.unidade]),
     natureza: String(r[COL.natureza]), naturezaNome: String(r[COL.naturezaNome]), conta: String(r[COL.conta] || ''),
-    qtd: ehCodigoAV(r[COL.codigo]) ? 0 : Number(r[COL.qtd]) || 0, limite: Number(r[COL.limite]) || 0, indisponivel: indOn(r[COL.indisponivel]), indisponivelAuto: String(r[COL.indisponivel]).toUpperCase() === 'AUTO',
+    qtd: ehCodigoAV(r[COL.codigo]) ? 0 : Number(r[COL.qtd]) || 0, limite: Number(r[COL.limite]) || 0, indisponivel: ehCodigoAV(r[COL.codigo]) ? indManual(r[COL.indisponivel]) : indOn(r[COL.indisponivel]), indisponivelAuto: !ehCodigoAV(r[COL.codigo]) && String(r[COL.indisponivel]).toUpperCase() === 'AUTO',
     imagem: String(r[COL.imagem] || ''), busca: String(r[COL.busca] || ''), qtdRelatorio: Number(r[COL.qtdRelatorio]) || 0,
     ativo: r[COL.ativo] === '' || r[COL.ativo] === undefined ? true : simNao(r[COL.ativo]), atualizado: iso(r[COL.atualizado]),
     imagemVersao: Number(r[COL.imagemVersao]) || 0, oculto: simNao(r[COL.oculto]), soVisualizar: simNao(r[COL.soVisualizar]), controlaQtd: !ehCodigoAV(r[COL.codigo]),
@@ -342,9 +344,9 @@ function publico(it) {
 /* Carrega sozinho o catálogo inicial e os materiais acrescentados (Catálogo GOV ES), sem depender do gestor. */
 function garantirCatalogo() {
   const vazio = aba('catalogo').getLastRow() < 2;
-  if (!vazio && props().getProperty('CAT_ADICIONAL_V1') && props().getProperty('IMG_V6') && props().getProperty('HIST_ZERADO_V5') && props().getProperty('NOMES_MAIUSCULOS_V17') && props().getProperty('MINIMO_V20') && props().getProperty('STATUS_V24') && props().getProperty('IND_AUTO_V34') && props().getProperty('CODIGOS_AV_V40') && props().getProperty('QTD_V44')) return;
+  if (!vazio && props().getProperty('CAT_ADICIONAL_V1') && props().getProperty('IMG_V6') && props().getProperty('HIST_ZERADO_V5') && props().getProperty('NOMES_MAIUSCULOS_V17') && props().getProperty('MINIMO_V20') && props().getProperty('STATUS_V24') && props().getProperty('IND_AUTO_V34') && props().getProperty('CODIGOS_AV_V40') && props().getProperty('QTD_V44') && props().getProperty('AV_LIVRE_V51')) return;
   const lock = bloquear();
-  try { carregarCatalogoInicial(); aplicarCatalogoAdicional(); limparImagensV5(); zerarHistoricoUmaVez(); nomesPedidosMaiusculos(); minimosIniciais(); statusNovoFluxo(); indisponivelAutoInicial(); padronizarCodigosAV(); migrarQuantidadeV42(); } finally { lock.releaseLock(); }
+  try { carregarCatalogoInicial(); aplicarCatalogoAdicional(); limparImagensV5(); zerarHistoricoUmaVez(); nomesPedidosMaiusculos(); minimosIniciais(); statusNovoFluxo(); indisponivelAutoInicial(); padronizarCodigosAV(); migrarQuantidadeV42(); liberarAV_V51(); } finally { lock.releaseLock(); }
 }
 /* Versão 6: só os materiais do Catálogo GOV ES têm foto. As imagens aproximadas colocadas na versão 5
    nos demais materiais são retiradas (os quadrinhos ficam em branco para o gestor inserir a imagem).
@@ -485,6 +487,29 @@ function statusAtual(st, itens) {
     case 'Entrega realizada': return entregaCompleta(itens) ? ENTREGA_TOTAL : ENTREGA_PARCIAL;
     default: return String(st);
   }
+}
+/* Versão 51 – todo material de código AV pode ser pedido mesmo com estoque 0. Uma única vez, tira as marcas de "Indisponível"
+   (automáticas ou antigas) que ficaram gravadas nos materiais AV e que ainda os bloqueavam. Depois disso, só o botão
+   "Indisponível" ligado de propósito pelo gestor volta a bloquear um item AV. */
+function liberarAV_V51() {
+  if (props().getProperty('AV_LIVRE_V51')) return 0;
+  const sh = aba('catalogo'), n = sh.getLastRow() - 1, agora = new Date(), rows = [];
+  if (n > 0) {
+    const ids = sh.getRange(2, 1, n, 1).getValues(), cod = sh.getRange(2, COL.codigo + 1, n, 1).getValues(), desc = sh.getRange(2, COL.descricao + 1, n, 1).getValues();
+    const qtd = sh.getRange(2, COL.qtd + 1, n, 1).getValues(), ind = sh.getRange(2, COL.indisponivel + 1, n, 1).getValues(), ctl = sh.getRange(2, COL.controla + 1, n, 1).getValues();
+    ind.forEach((r, i) => {
+      if (!ehCodigoAV(cod[i][0])) return;
+      qtd[i][0] = 0; ctl[i][0] = 'NÃO';
+      if (indOn(r[0])) { r[0] = 'NÃO'; rows.push([agora, 'Material liberado (código AV)', '', String(ids[i][0]), String(cod[i][0]), String(desc[i][0]), '', '', '', 'Código AV: o pedido é liberado mesmo com estoque 0; a marca de indisponível foi retirada.']); }
+    });
+    sh.getRange(2, COL.qtd + 1, n, 1).setValues(qtd);
+    sh.getRange(2, COL.indisponivel + 1, n, 1).setValues(ind);
+    sh.getRange(2, COL.controla + 1, n, 1).setValues(ctl);
+  }
+  if (rows.length) registrar(rows);
+  props().setProperty('AV_LIVRE_V51', '1');
+  novaVersao();
+  return rows.length;
 }
 /* Uma única vez: materiais com estoque zero passam a ficar "Indisponível" automaticamente (o gestor pode desligar depois). */
 function indisponivelAutoInicial() {
@@ -1849,7 +1874,7 @@ function configurarSistema() {
   const ui = SpreadsheetApp.getUi();
   Object.keys(ABAS).forEach(aba);
   carregarCatalogoInicial(); const n = aplicarCatalogoAdicional(); limparImagensV5(); zerarHistoricoUmaVez();
-  nomesPedidosMaiusculos(); minimosIniciais(); statusNovoFluxo(); indisponivelAutoInicial(); padronizarCodigosAV(); migrarQuantidadeV42();
+  nomesPedidosMaiusculos(); minimosIniciais(); statusNovoFluxo(); indisponivelAutoInicial(); padronizarCodigosAV(); migrarQuantidadeV42(); liberarAV_V51();
   if (ENVIAR_EMAIL) MailApp.getRemainingDailyQuota();   // pede a autorização de e-mail
   try { instalarBackupMensal(); protegerAbas(); } catch (e) {}
   let msg = 'Catálogo pronto (' + lerCatalogo().itens.length + ' materiais' + (n ? ', incluindo ' + n + ' do Catálogo GOV ES' : '') + ').\n\n';
