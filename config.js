@@ -6,7 +6,7 @@ window.CONFIG = {
 
   /* Cole entre as aspas a URL do "App da Web" do Google Apps Script (termina em /exec).
      Enquanto estiver vazio, o sistema funciona em MODO DEMONSTRAÇÃO (dados só neste navegador). */
-  API_URL: "https://script.google.com/macros/s/AKfycbyzGk5RkhLFuKkdwZNx_9PqneZkB4CbdC_CsiXQUFRu_Z7qlqsQy39zNfLpKr1pubIQiA/exec",
+  API_URL: "https://script.google.com/macros/s/AKfycbyfRbmL__oDIKRIIaRHdvPUkAgkdM4ImbARGn120l4y9Ei8j9wvLUfgWzk-ic235Xlpjg/exec",
 
   /* Itens com esta quantidade ou menos aparecem como "estoque baixo" para o gestor. */
   ESTOQUE_BAIXO: 10,
