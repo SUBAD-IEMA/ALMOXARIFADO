@@ -30,6 +30,9 @@ const ENVIAR_EMAIL = true;        // liga/desliga os e-mails de etapa do pedido
    e "Recusado" (pedido recusado, com o motivo). Para avisar também em outras etapas, acrescente o nome:
    'Em Análise / Separação' (confirmação do pedido), 'Entrega total realizada' ou 'Entrega parcial realizada'. */
 const EMAILS_DE_ETAPA = ['Aguardando retirada', 'Recusado'];
+/* Primeira etapa: assim que o solicitante envia o pedido, ele recebe um e-mail de confirmação ("Pedido recebido", status Em Análise / Separação).
+   Mude para false se não quiser esse e-mail. */
+const EMAIL_AO_ENVIAR = true;
 const ORGAO = 'IEMA - Instituto Estadual de Meio Ambiente';
 const NOME_REMETENTE = 'IEMA - Almoxarifado (não responda)';
 const LOCAL_RETIRADA = 'no Almoxarifado do IEMA';          // onde retirar os materiais (e-mail "disponíveis para retirada")
@@ -62,7 +65,7 @@ const ABAS = {
   config:   ['Configuração', ['Chave', 'Valor'], 'A:B']
 };
 const NCOL = 21;
-const MAX_SEM_CONTROLE = 999;   // quantidade máxima por material em um pedido quando o material é de código AV (sem controle de quantidade) e não há limite por pedido
+const MAX_SEM_CONTROLE = 99999;   // quantidade máxima por material em um pedido quando o material é de código AV (sem controle de quantidade) e não há limite por pedido
 const COL = { id: 0, codigo: 1, descricao: 2, unidade: 3, natureza: 4, naturezaNome: 5, conta: 6, qtd: 7, limite: 8, indisponivel: 9, imagem: 10, busca: 11, qtdRelatorio: 12, ativo: 13, atualizado: 14, imagemVersao: 15, oculto: 16, soVisualizar: 17, minimo: 18, codigoAnterior: 19, controla: 20 };
 
 /* ======================= Perfis de acesso dos gestores ======================= */
@@ -81,7 +84,7 @@ const PERFIS = {
 };
 /* Ação do sistema -> permissão exigida (conferida no servidor, não só na tela). */
 const PERMISSAO_ACAO = { atender: 'pedidos_atender', excluirPedido: 'pedidos_excluir', ajustarEstoque: 'estoque_ajustar',
-  salvarItem: 'catalogo_editar', indisponivel: 'catalogo_editar', visibilidade: 'catalogo_editar', soVisualizar: 'catalogo_editar', removerItem: 'catalogo_editar',
+  salvarItem: 'catalogo_editar', indisponivel: 'catalogo_editar', visibilidade: 'catalogo_editar', soVisualizar: 'catalogo_editar', limitarQuantidade: 'catalogo_editar', removerItem: 'catalogo_editar',
   salvarContato: 'configuracoes', salvarRegras: 'configuracoes', ativarBackup: 'configuracoes',
   salvarRascunho: 'pedidos_atender', descartarRascunho: 'pedidos_atender', responderPedido: 'pedidos_atender', demandaResponder: 'pedidos_atender', demandaSituacao: 'pedidos_atender', definirMinimo: 'estoque_ajustar', linkPainel: 'relatorios', backupDados: 'backup', backupEmailAgora: 'backup', backupEnviarArquivos: 'backup', importarBackup: 'backup_importar',
   adicionarGestor: 'usuarios', removerGestor: 'usuarios', redefinirSenha: 'usuarios', editarGestor: 'usuarios' };
@@ -129,7 +132,7 @@ function doPost(e) {
     login: acaoLogin, situacaoAcesso: acaoSituacaoAcesso, criarPrimeiroGestor: acaoCriarPrimeiroGestor,
     esqueciSenha: acaoEsqueciSenha, redefinirComCodigo: acaoRedefinirComCodigo, painelPublico: acaoPainelPublico, mensagemPedido: acaoMensagemPedido, demandaEvento: acaoDemandaEvento, demandaConsultar: acaoDemandaConsultar };
   const doGestor = { sair: acaoSair, painel: acaoPainel, atender: acaoAtender, excluirPedido: acaoExcluirPedido,
-    salvarItem: acaoSalvarItem, ajustarEstoque: acaoAjustarEstoque, indisponivel: acaoIndisponivel, visibilidade: acaoVisibilidade, soVisualizar: acaoSoVisualizar,
+    salvarItem: acaoSalvarItem, ajustarEstoque: acaoAjustarEstoque, indisponivel: acaoIndisponivel, visibilidade: acaoVisibilidade, soVisualizar: acaoSoVisualizar, limitarQuantidade: acaoLimitarQuantidade,
     removerItem: acaoRemoverItem, salvarContato: acaoSalvarContato, gestores: acaoGestores, adicionarGestor: acaoAdicionarGestor,
     removerGestor: acaoRemoverGestor, redefinirSenha: acaoRedefinirSenha, trocarSenha: acaoTrocarSenha,
     alterarEmailGestor: acaoAlterarEmailGestor, editarGestor: acaoEditarGestor, linkPainel: acaoLinkPainel, salvarRascunho: acaoSalvarRascunho, descartarRascunho: acaoDescartarRascunho, responderPedido: acaoResponderPedido, demandaDetalhe: acaoDemandaDetalhe, demandaResponder: acaoDemandaResponder, demandaSituacao: acaoDemandaSituacao, definirMinimo: acaoDefinirMinimo, salvarRegras: acaoSalvarRegras, manterConectado: acaoManterConectado, backupDados: acaoBackupDados, backupEmailAgora: acaoBackupEmailAgora,
@@ -146,7 +149,8 @@ function doPost(e) {
   }
 }
 
-function saida(obj) { return ContentService.createTextOutput(JSON.stringify(obj)).setMimeType(ContentService.MimeType.JSON); }
+const VERSAO_CODIGO = 53;   // versão deste Code.gs: a página avisa o gestor quando o Apps Script publicado estiver desatualizado
+function saida(obj) { obj.servidorVersao = VERSAO_CODIGO; return ContentService.createTextOutput(JSON.stringify(obj)).setMimeType(ContentService.MimeType.JSON); }
 function amigavel(msg) { const e = new Error(msg); e.amigavel = true; return e; }
 
 /* ======================= Planilha ======================= */
@@ -216,7 +220,14 @@ function simNao(v) { return v === true || String(v).toUpperCase() === 'SIM'; }
 /* Coluna "Controla quantidade": vazio ou SIM = a "Quantidade disponível" está ligada (o gestor informa a quantidade e o estoque é controlado);
    NÃO = desligada (o solicitante pede sem quantidade cadastrada; não há baixa de estoque). */
 /* Código AV (Catálogo GOV ES): quantidade disponível sempre 0 e pedido liberado, sem controle de estoque. */
-function ehCodigoAV(c) { return /^AV(?![A-Za-zÀ-ÿ])/i.test(String(c == null ? '' : c).trim()); }   // AV-026868, AV 026868, AV026868 (maiúsculas ou minúsculas)
+/* Código limpo para comparar: sem espaços, caracteres invisíveis (zero-width, BOM), aspas e acentos de colagem no começo. */
+function limparCodigo(c) {
+  let t = String(c == null ? '' : c);
+  try { t = t.normalize('NFKC'); } catch (e) {}
+  return t.replace(/^[\s\u00A0\u200B-\u200F\u2028-\u202F\u2060\uFEFF'"`´‘’“”]+/, '').trim();
+}
+/* Todo código que começa com as letras AV (AV-026868, AV 026868, AV026868, av-…; travessões e invisíveis não atrapalham) é AV. */
+function ehCodigoAV(c) { return /^AV(?![A-Za-zÀ-ÿ])/i.test(limparCodigo(c)); }
 function ctlOn(v) { if (v === false) return false; const t = String(v == null ? '' : v).toUpperCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').trim(); return !(t === 'NAO' || t === 'FALSE' || t === '0'); }
 /* Tipo do código do material (usado nos relatórios): AV (Catálogo GOV ES), código do relatório de estoque (ex.: 48288-1), interno do almoxarifado (ALM-…) ou outro. */
 function tipoCodigo(c) {
@@ -1357,6 +1368,20 @@ function alternar(req, campo, tipoSim, tipoNao) {
 function acaoIndisponivel(req) { return alternar(req, 'indisponivel', 'Material indisponível', 'Material disponível'); }
 function acaoVisibilidade(req) { return alternar(req, 'oculto', 'Material ocultado', 'Material visível'); }
 /* Chave azul "Sob consulta": o material aparece na página com o balão azul "Sob consulta", mas não pode ser pedido. */
+/* Botão "Limitar quantidade solicitada": define (ou retira, com 0) o máximo que o solicitante pode pedir deste material por pedido. */
+function acaoLimitarQuantidade(req) {
+  const v = Number(req.limite);
+  if (!Number.isInteger(v) || v < 0 || v > 99999) throw amigavel('Informe um número inteiro de 0 a 99999 (0 = sem limite).');
+  const lock = bloquear(); let it;
+  try {
+    const cat = lerCatalogo(); it = cat.mapa[req.id];
+    if (!it) throw amigavel('Material não encontrado.');
+    const antes = it.limite; it.limite = v; gravarItem(cat.sh, it);
+    registrar([[new Date(), v > 0 ? 'Quantidade solicitada limitada' : 'Limite de quantidade retirado', '', it.id, it.codigo, it.descricao, antes || '', v || '', '', v > 0 ? 'Máximo por pedido: ' + v : 'Sem limite por pedido']]);
+    novaVersao();
+  } finally { lock.releaseLock(); }
+  return { item: publico(it) };
+}
 function acaoSoVisualizar(req) { return alternar(req, 'soVisualizar', 'Material sob consulta', 'Material liberado para pedido'); }
 
 function acaoRemoverItem(req) {
@@ -1831,8 +1856,35 @@ function avisarRecusa(p) {
     return true;
   } catch (err) { console.error('Falha no e-mail de recusa: ' + err); return false; }
 }
+/* E-mail da primeira etapa: confirmação de que o pedido foi recebido e está em análise e separação. Só informativo ("não responda"). */
+function avisarRecebido(p) {
+  try {
+    const g = dadosContato(), site = props().getProperty('SITE_URL') || '', link = site ? site + 'solicitante.html?pedido=' + encodeURIComponent(p.numero) : '';
+    const nome = p.solicitante.nome.split(' ')[0];
+    const tabela = '<table border="1" cellpadding="5" style="border-collapse:collapse;font-size:13px" bordercolor="#D9E1DE"><tr style="background:#1E5240;color:#fff"><th>Código</th><th>Material</th><th>Unidade</th><th>Solicitado</th></tr>' +
+      p.itens.map(l => '<tr><td>' + esc(l.codigo) + '</td><td>' + esc(l.descricao) + '</td><td>' + esc(l.unidade) + '</td><td align="right">' + l.qtd + '</td></tr>').join('') + '</table>';
+    const html = '<div style="font-family:Arial,sans-serif;color:#17201D">' +
+      '<p style="font-size:12px;color:#5B6964;margin:0 0 8px">' + ORGAO + ' · Almoxarifado</p>' +
+      '<p style="background:#FBF0DC;border:1px solid #E6C68F;padding:8px 12px;font-size:13px"><b>Mensagem automática, somente informativa. Não responda este e-mail</b>: as respostas não são recebidas.</p>' +
+      '<p>Olá, ' + esc(nome) + '.</p>' +
+      '<div style="background:#E2EDE8;border-left:5px solid #1E5240;padding:12px 14px;margin:12px 0"><b style="font-size:16px;color:#1E5240">Recebemos o seu pedido.</b></div>' +
+      '<p>Número do pedido: <b>' + esc(p.numero) + '</b><br>Enviado em: ' + esc(dataBR(p.dataISO)) + '<br>Status: <b>' + esc(p.status) + '</b></p>' +
+      '<p>O almoxarifado vai analisar e separar os materiais. Guarde o número do pedido: ele é pedido na retirada e para acompanhar o andamento.</p>' +
+      tabela +
+      (p.obs ? '<p><b>Observação enviada:</b> ' + esc(p.obs) + '</p>' : '') +
+      (link ? '<p><a href="' + link + '">Acompanhar o pedido</a> (informe o e-mail usado no pedido). Na página de acompanhamento você também pode tirar dúvidas ou deixar uma mensagem para o almoxarifado.</p>' : '') +
+      (g.telefone ? '<p>Em caso de dúvida, ligue para o almoxarifado: ' + esc(g.telefone) + '.</p>' : '') +
+      '<p style="color:#5B6964;font-size:12px">Mensagem automática do sistema de pedidos do Almoxarifado – ' + ORGAO + '. Não responda.</p></div>';
+    const texto = 'Olá, ' + nome + '. Recebemos o seu pedido ' + p.numero + ' (' + dataBR(p.dataISO) + '). Status: ' + p.status + '. Guarde o número do pedido para acompanhar o andamento e para a retirada. Mensagem automática, somente informativa: não responda este e-mail.';
+    const o = { to: p.solicitante.email, subject: 'Pedido ' + p.numero + ' recebido – ' + ORGAO + ' (não responda)', body: texto, htmlBody: html, name: NOME_REMETENTE };
+    if (g.email) o.bcc = g.email;   // cópia oculta ao almoxarifado: o solicitante não vê nem responde para ela
+    enviarEmail(o);
+    return true;
+  } catch (err) { console.error('Falha no e-mail de pedido recebido: ' + err); return false; }
+}
 function avisar(p, novo) {
   if (!ENVIAR_EMAIL || typeof MailApp === 'undefined') return false;
+  if (novo) return EMAIL_AO_ENVIAR ? avisarRecebido(p) : false;   // primeira etapa: pedido enviado
   if (EMAILS_DE_ETAPA.indexOf(p.status) < 0) return false;   // só as etapas listadas em EMAILS_DE_ETAPA geram e-mail
   if (!novo && p.status === RETIRADA) return avisarRetirada(p);
   if (!novo && p.status === 'Recusado') return avisarRecusa(p);   // e-mail próprio, com o motivo da recusa   // etapa "Aguardando retirada": e-mail próprio, informando que os materiais estão disponíveis

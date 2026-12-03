@@ -3,6 +3,25 @@
 > **Endereço do site:** `https://SEU-USUARIO.github.io/NOME-DO-REPOSITORIO/`
 > Esta página é o código. O site fica no endereço acima, depois de ativar o GitHub Pages (Parte 1).
 
+## Versão 53 – itens AV sem trava de quantidade e botão "Limitar quantidade solicitada"
+
+**Itens AV (qualquer código que comece com as letras AV).** O reconhecimento ficou à prova de falhas: espaços, caracteres invisíveis, travessões diferentes, `av` minúsculo ou `AV 123` não atrapalham mais. Para esses itens o sistema não confere nem baixa estoque, e o solicitante pode pedir qualquer quantidade (até 99.999), mesmo que o gestor veja estoque 0 – a menos que o gestor defina um limite no botão novo (abaixo).
+
+> **Importante:** a mensagem *"A quantidade solicitada de AV-… não está disponível no momento"* só pode aparecer se o `Code.gs` publicado no Apps Script for uma versão **antiga**. As regras de AV ficam no servidor, então é preciso colar o novo `Code.gs` no Apps Script e **publicar uma nova versão da implantação** (Implantar → Gerenciar implantações → lápis → Versão: *Nova versão* → Implantar). A partir desta versão, se o Apps Script publicado estiver desatualizado, a área do gestor mostra um aviso amarelo no topo e a tela do solicitante explica o motivo junto da mensagem de erro.
+
+**Catálogo e estoque – coluna "Limitar quantidade solicitada".** Substitui a coluna "Sob consulta". Em cada material há um botão (não é mais chave deslizante): ao clicar abre um pop-up onde o gestor informa a quantidade máxima por pedido e salva (ou usa "Retirar limite"). Depois de salvo, o botão mostra "Máx. N", a coluna "Limite por pedido" mostra o valor, o solicitante não consegue pedir mais que isso e a alteração fica registrada no Histórico. Vale para qualquer material, inclusive os de código AV. A marca "Sob consulta" continua disponível dentro de **Editar** (caixa "Sob consulta") para quem ainda precisar dela.
+
+## Versão 53 – e-mail de confirmação na primeira etapa
+
+Assim que o solicitante **envia o pedido** (primeira etapa, status *Em Análise / Separação*), ele recebe um e-mail de confirmação no endereço informado no pedido:
+- assunto **"Pedido 2026-0000X recebido – IEMA - Instituto Estadual de Meio Ambiente (não responda)"**;
+- conteúdo: número do pedido, data e hora do envio, status, lista de materiais com as quantidades solicitadas, observação (se houver), link para acompanhar o pedido e telefone do almoxarifado;
+- é só informativo: sai como **"não responda"**, sem possibilidade de resposta;
+- o almoxarifado (e-mail cadastrado em *Gestores e contato*) recebe uma cópia oculta; o solicitante não vê;
+- na janela "Pedido enviado" aparece "Uma confirmação foi enviada para …" quando o e-mail foi disparado.
+
+Não há e-mail nas etapas intermediárias; continuam os dois avisos que já existiam (*Aguardando retirada* e *Recusado*). Se preferir **somente** o e-mail da primeira etapa, deixe `const EMAILS_DE_ETAPA = [];` no início do `Code.gs`; para desligar o e-mail da primeira etapa, use `const EMAIL_AO_ENVIAR = false;`. O envio só funciona com a Planilha Google ligada (no modo demonstração não há e-mail). Depois de colar o novo `Code.gs`, publique uma nova versão da implantação.
+
 ## Versão 52 – contraste e suavização (modo claro e escuro)
 
 Só aparência (nenhuma regra do sistema mudou). Foi medido o contraste texto × fundo (WCAG AA, mínimo 4,5:1) em todas as telas do solicitante e do gestor, nos dois temas: de **2.882 textos abaixo do mínimo para praticamente zero**.
@@ -528,7 +547,7 @@ Os dados e as funções são os mesmos em qualquer tela. No celular, tocar na im
   - **Confirmação:** cada botão pede confirmação **em forma de pergunta, dentro da própria janela** (por exemplo: "Confirma o atendimento total do pedido 2026-00012?"). **Não, voltar** retorna ao pedido.
   - **Depois da ação:** confirmada a ação, a janela fecha e volta para a lista.
   - **Aguardando retirada:** a janela mostra **apenas** o botão **Entrega realizada**, a última etapa. Ao confirmar, o pedido termina como **Entrega total realizada** ou **Entrega parcial realizada**, conforme o atendimento feito.
-  - **E-mails:** o solicitante recebe e-mail **somente em duas etapas**: **Aguardando retirada** ("Materiais disponíveis para retirada", com a lista e as quantidades, onde e quando retirar e o link de acompanhamento; no atendimento parcial, quantas unidades foram separadas) e **Recusado** ("Pedido recusado", com o motivo informado pelo almoxarifado e os itens do pedido). São só informativos: saem como **"não responda"**, sem possibilidade de resposta. Nas outras etapas (pedido recebido e entregas) não há e-mail; o solicitante acompanha pela aba *Acompanhar pedido*.
+  - **E-mails:** o solicitante recebe e-mail **somente em três etapas**: **Pedido recebido** (primeira etapa, assim que envia o pedido; ver Versão 53), **Aguardando retirada** ("Materiais disponíveis para retirada", com a lista e as quantidades, onde e quando retirar e o link de acompanhamento; no atendimento parcial, quantas unidades foram separadas) e **Recusado** ("Pedido recusado", com o motivo informado pelo almoxarifado e os itens do pedido). São só informativos: saem como **"não responda"**, sem possibilidade de resposta. Nas outras etapas (entregas) não há e-mail; o solicitante acompanha pela aba *Acompanhar pedido*.
   - **Pedidos já existentes:** na atualização, os status antigos são convertidos sozinhos: Pendente e Aprovado → **Em Análise / Separação**; Atendido → **Entrega total realizada**; Parcialmente atendido → **Entrega parcial realizada**; Entrega realizada → total ou parcial, conforme as quantidades. Os nomes antigos deixam de existir.
 - **Visão geral:** indicadores e gráficos com **filtros** de período (incluindo datas escolhidas), setor, situação e natureza de despesa.
 - **Catálogo e estoque:**

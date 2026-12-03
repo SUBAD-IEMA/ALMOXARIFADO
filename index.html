@@ -2103,6 +2103,23 @@ tr:hover .row-actions,.row-actions:focus-within{opacity:1}
 :where(:root[data-tema="dark"]) .pg-gestor .toolbar{background:color-mix(in srgb,#10171E 92%,transparent)}
 .pg-gestor .topo .gov{opacity:1}
 .check.desligado{opacity:.85}
+
+/* ---------- VERSÃO 53 ---------- */
+.aviso-servidor{margin:0 0 14px;padding:12px 16px;border-radius:12px;background:var(--aviso-bg,#FFF4DD);border:1px solid var(--aviso-bd,#E8C77A);color:var(--aviso-tx,#6B4A00);font-size:13.5px;line-height:1.5}
+.aviso-servidor[hidden]{display:none}
+.aviso-servidor code{background:rgba(0,0,0,.07);padding:1px 6px;border-radius:6px}
+:where(:root[data-tema="dark"]) .aviso-servidor{--aviso-bg:#2B2410;--aviso-bd:#6B5420;--aviso-tx:#F0D9A0}
+/* botão "Limitar quantidade solicitada" (coluna do catálogo do gestor) */
+.btn-lim{display:inline-flex;align-items:center;justify-content:center;gap:5px;padding:6px 10px;border-radius:999px;border:1px solid var(--linha-forte);background:var(--sup);color:var(--tinta-2);font:inherit;font-size:12px;font-weight:650;line-height:1;cursor:pointer;white-space:nowrap;transition:background .15s,border-color .15s,color .15s}
+.btn-lim svg{width:14px;height:14px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;flex:none}
+.btn-lim:hover:not(:disabled){background:var(--sup-2);border-color:var(--mata);color:var(--mata)}
+.btn-lim.ativo{background:var(--mata-claro);border-color:var(--mata);color:var(--mata)}
+.btn-lim:disabled{opacity:.55;cursor:not-allowed}
+.btn-lim:focus-visible{outline:2px solid var(--mata);outline-offset:2px}
+@media (min-width:901px){
+  table.t-cat th:nth-child(11),table.t-cat td:nth-child(11){width:104px}
+  table.t-cat th.th-lim{padding-left:4px;padding-right:4px}
+}
 </style>
 </head>
 <body class="pg-inicio">
@@ -2179,7 +2196,8 @@ window.BRASAO_IEMA = "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAOQAAADwCAMA
   const emailOk = e => /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(String(e || "").trim());
   /* Etiqueta do código do material. Códigos AV (padronizados pelo Catálogo GOV ES) aparecem em verde;
      "ant" é o código anterior (ex.: CAT-005), mostrado logo abaixo, em cinza. */
-  const ehAV = c => /^AV(?![A-Za-zÀ-ÿ])/i.test(String(c || "").trim());
+  const limpaCodigo = c => { let t = String(c == null ? "" : c); try{ t = t.normalize("NFKC"); }catch(e){} return t.replace(/^[\s\u00A0\u200B-\u200F\u2028-\u202F\u2060\uFEFF'"`´‘’“”]+/, "").trim(); };
+  const ehAV = c => /^AV(?![A-Za-zÀ-ÿ])/i.test(limpaCodigo(c));
   /* Codificação dos materiais (a mesma regra do Code.gs): AV = Catálogo GOV ES; EST = código de estoque (48288-1); ALM = interno; OUTRO = demais. */
   const tipoCodigo = c => { c = String(c == null ? "" : c).trim().toUpperCase(); return ehAV(c) ? "AV" : /^ALM-/.test(c) ? "ALM" : /^\d+-\d+[A-Z]?$/.test(c) ? "EST" : "OUTRO"; };
   const ROT_TIPO = { AV: "AV", EST: "Estoque", ALM: "Interno", OUTRO: "Outro" };
