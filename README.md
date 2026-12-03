@@ -3,6 +3,14 @@
 > **Endereço do site:** `https://SEU-USUARIO.github.io/NOME-DO-REPOSITORIO/`
 > Esta página é o código. O site fica no endereço acima, depois de ativar o GitHub Pages (Parte 1).
 
+## Versão 52 – contraste e suavização (modo claro e escuro)
+
+Só aparência (nenhuma regra do sistema mudou). Foi medido o contraste texto × fundo (WCAG AA, mínimo 4,5:1) em todas as telas do solicitante e do gestor, nos dois temas: de **2.882 textos abaixo do mínimo para praticamente zero**.
+- Textos secundários (unidades, "antes: CAT-…", cabeçalhos de tabela, legendas, "Governo do Estado…") ficaram mais firmes no claro e mais claros no escuro.
+- Linhas de materiais ocultos, indisponíveis ou zerados deixaram de ficar apagadas: o texto mantém o contraste e só a foto esmaece.
+- Modo escuro: faixa verde do topo com gradiente calmo (antes tinha um trecho claro atrás do texto branco); rótulos e botões de cor cheia com texto escuro; barra de ferramentas, linhas de grupo do catálogo, cartões e bordas do gestor acertados (sobravam áreas claras e bordas brancas).
+- Modo claro: bordas, fundos e textos do gestor agora seguem as mesmas variáveis de cor dos dois temas, sem valores fixos que "vazavam" para o escuro.
+
 ## Versão 51 – modo claro / escuro e códigos AV sempre pedíveis
 
 **Modo claro e modo escuro.** Nas telas do solicitante e do gestor (e na página inicial) aparece o seletor **☀ Claro | ☾ Escuro**: no solicitante fica na faixa superior; no gestor fica no alto da página (ao lado de "Atualizado às") e também na tela de entrada. A escolha fica salva no navegador de cada pessoa; enquanto ninguém escolher, vale o tema do aparelho. Os gráficos do gestor são redesenhados com as cores do tema escolhido. Arquivo novo na montagem: `parts/js/tema.js` (já embutido nas páginas – a estrutura de 9 arquivos não muda).
